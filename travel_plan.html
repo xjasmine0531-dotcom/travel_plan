@@ -335,10 +335,11 @@ function enableAndCopyShare(){
 function splitPage(p,t){
   ensure(t,'members',[]);
   ensure(t,'expenses',[]);
+  ensure(t,'settledTransfers',[]);
   ensure(t,'currency','TWD');
   const isOwner=!t.ownerUid || !currentUser || t.ownerUid===currentUser.uid;
   const maxM=Number(t.maxMembers)||4;
-  const settlements=calcSettlements(t.members,t.expenses);
+  const settlements=calcSettlements(t.members,t.expenses,t.settledTransfers);
   const totalSpent=t.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
 
   p.innerHTML=heading('💰 旅遊分帳','所有共享成員皆可新增款項，系統自動計算「誰給誰多少」。',
@@ -370,7 +371,26 @@ function splitPage(p,t){
         <b>自動結算</b>
         <span class="meta">總支出：${esc(t.currency)} ${totalSpent.toLocaleString()}</span>
       </div>
-      ${settlements.length?settlements.map(s=>`<div class="settle-row"><span>${esc(s.from)} <span style="color:#91a8c0">→ 給 →</span> ${esc(s.to)}</span><span class="settle-amt">${esc(t.currency)} ${s.amount.toLocaleString()}</span></div>`).join(''):'<div class="meta">目前帳目已平衡，或尚未新增款項。</div>'}
+      ${settlements.length?settlements.map(s=>`
+        <label class="settle-row" style="cursor:pointer">
+          <span style="display:flex;align-items:center;gap:9px">
+            <input type="checkbox" class="check" style="margin:0" onchange="markTransferSettled('${esc(s.from)}','${esc(s.to)}',${s.amount})">
+            <span>${esc(s.from)} <span style="color:#91a8c0">→ 給 →</span> ${esc(s.to)}</span>
+          </span>
+          <span class="settle-amt">${esc(t.currency)} ${s.amount.toLocaleString()}</span>
+        </label>`).join(''):'<div class="meta">目前帳目已全數結清，或尚未新增款項。</div>'}
+      ${t.settledTransfers.length?`
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+          <div class="meta" style="margin-bottom:6px">✅ 已轉帳紀錄（取消勾選可恢復計算）</div>
+          ${t.settledTransfers.map(st=>`
+            <label class="settle-row" style="opacity:.6;cursor:pointer;padding:8px 12px">
+              <span style="display:flex;align-items:center;gap:9px;text-decoration:line-through">
+                <input type="checkbox" class="check" style="margin:0" checked onchange="unmarkTransferSettled('${st.id}')">
+                <span>${esc(st.from)} → 給 → ${esc(st.to)}</span>
+              </span>
+              <span class="meta" style="text-decoration:line-through">${esc(t.currency)} ${Number(st.amount||0).toLocaleString()}</span>
+            </label>`).join('')}
+        </div>`:''}
     </div>
 
     <h3 style="margin-top:20px">🧾 款項明細</h3>
@@ -421,7 +441,20 @@ function removeSplitMember(idx){
   persist();
   renderPanel();
 }
-function calcSettlements(members,expenses){
+function markTransferSettled(from,to,amount){
+  const t=activeTrip();
+  ensure(t,'settledTransfers',[]);
+  t.settledTransfers.push({id:uid(),from,to,amount:Number(amount)||0});
+  persist();
+  renderPanel();
+}
+function unmarkTransferSettled(id){
+  const t=activeTrip();
+  t.settledTransfers=(t.settledTransfers||[]).filter(x=>x.id!==id);
+  persist();
+  renderPanel();
+}
+function calcSettlements(members,expenses,settledTransfers=[]){
   const bal={};
   (members||[]).forEach(m=>bal[m]=0);
   (expenses||[]).forEach(ex=>{
@@ -432,6 +465,12 @@ function calcSettlements(members,expenses){
     bal[payer]=(bal[payer]||0)+amt;
     const share=amt/split.length;
     split.forEach(m=>{bal[m]=(bal[m]||0)-share;});
+  });
+  (settledTransfers||[]).forEach(st=>{
+    const amt=Number(st.amount)||0;
+    if(!amt || !st.from || !st.to) return;
+    bal[st.from]=(bal[st.from]||0)+amt;
+    bal[st.to]=(bal[st.to]||0)-amt;
   });
   const debtors=[],creditors=[];
   Object.entries(bal).forEach(([name,v])=>{
