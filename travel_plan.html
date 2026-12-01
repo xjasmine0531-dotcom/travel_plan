@@ -474,9 +474,9 @@ function calcSettlements(members,expenses,settledTransfers=[]){
   });
   const debtors=[],creditors=[];
   Object.entries(bal).forEach(([name,v])=>{
-    const val=Math.round(v*100)/100;
-    if(val<-0.01) debtors.push({name,amt:-val});
-    else if(val>0.01) creditors.push({name,amt:val});
+    const val=Math.round(v*10)/10;
+    if(val<-0.1) debtors.push({name,amt:-val});
+    else if(val>0.1) creditors.push({name,amt:val});
   });
   debtors.sort((a,b)=>b.amt-a.amt);
   creditors.sort((a,b)=>b.amt-a.amt);
@@ -484,11 +484,12 @@ function calcSettlements(members,expenses,settledTransfers=[]){
   let i=0,j=0;
   while(i<debtors.length && j<creditors.length){
     const pay=Math.min(debtors[i].amt,creditors[j].amt);
-    res.push({from:debtors[i].name,to:creditors[j].name,amount:Math.round(pay*10)/10});
-    debtors[i].amt-=pay;
-    creditors[j].amt-=pay;
-    if(debtors[i].amt<0.01) i++;
-    if(creditors[j].amt<0.01) j++;
+    const rounded=Math.round(pay*10)/10;
+    if(rounded>0) res.push({from:debtors[i].name,to:creditors[j].name,amount:rounded});
+    debtors[i].amt=Math.round((debtors[i].amt-pay)*10)/10;
+    creditors[j].amt=Math.round((creditors[j].amt-pay)*10)/10;
+    if(debtors[i].amt<=0.1) i++;
+    if(creditors[j].amt<=0.1) j++;
   }
   return res;
 }
