@@ -32,33 +32,47 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .photo-thumb button{position:absolute;top:5px;right:5px;background:#344033bb;color:#fff;width:22px;height:22px;border-radius:50%;font-size:12px;display:grid;place-items:center}
 /* 🧾 旅程總覽小票機與明細 */
-.printer-wrap{max-width:410px;margin:10px auto 24px}
+.printer-wrap{max-width:390px;margin:10px auto 26px}
 .printer-body{background:linear-gradient(180deg,#e4ebf2,#d6e0eb);border:1px solid #c7d4e2;border-radius:24px 24px 16px 16px;padding:18px 20px 14px;box-shadow:0 10px 26px #71849a22;position:relative;z-index:2}
 .printer-top-badge{width:64px;height:14px;margin:0 auto 12px;border-radius:99px;background:#eef3f8;border:1px solid #c8d4e2;display:flex;align-items:center;justify-content:center;gap:5px}
 .printer-dot{width:5px;height:5px;border-radius:50%;background:#9eafc3}
 .printer-slot{height:18px;background:#4b5a6b;border-radius:99px;padding:4px 10px;box-shadow:inset 0 3px 6px #25303d;display:flex;align-items:center}
 .printer-slot-inner{width:100%;height:4px;background:#2b3642;border-radius:99px}
-.receipt-viewport{overflow:hidden;padding:0 14px 22px;margin-top:-7px}
-.receipt-paper{background:#fffdf7;color:#4f6073;padding:24px 20px 20px;box-shadow:0 12px 28px #71849a26;border-left:1px solid #ece7dc;border-right:1px solid #ece7dc;position:relative;transform-origin:top center;animation:receiptPrint 1.15s cubic-bezier(.22,.85,.36,1) forwards}
-.receipt-paper::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fffdf7 5px),linear-gradient(45deg,transparent 5px,#fffdf7 5px);background-size:12px 10px;background-repeat:repeat-x}
-@keyframes receiptPrint{0%{transform:translateY(-92%);opacity:.2}100%{transform:translateY(0);opacity:1}}
-.rcp-logo{text-align:center;font-weight:800;font-size:24px;letter-spacing:1.5px;color:#6d86a3;margin-bottom:2px}
-.rcp-sub{text-align:center;font-size:11px;color:#929eac;letter-spacing:1px;margin-bottom:14px}
-.rcp-mvp{position:relative;margin:10px 0 14px;border-radius:12px;overflow:hidden;border:1px dashed #cfd8e3;background:#f4f7fa;min-height:150px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.rcp-mvp img{width:100%;max-height:230px;object-fit:cover;display:block;transition:filter .25s}
-.tone-mist{filter:saturate(.82) contrast(.95) brightness(1.04) hue-rotate(-6deg)}
-.tone-cream{filter:sepia(.24) saturate(.88) brightness(1.05) contrast(.94)}
-.tone-film{filter:contrast(1.06) saturate(.78) brightness(1.02)}
-.rcp-mvp-tag{position:absolute;top:8px;left:8px;background:#fffdf7e6;color:#6d86a3;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;border:1px solid #dce4ee}
-.rcp-hr{border:0;border-top:2px dotted #cbd6e2;margin:11px 0}
+.receipt-viewport{overflow:hidden;padding:0 16px 24px;margin-top:-7px}
+.receipt-paper{
+  background-color:#fcfaf3;
+  background-image:
+    radial-gradient(ellipse at 18% 22%, rgba(255,255,255,.78) 0%, rgba(168,182,198,.13) 48%, transparent 72%),
+    radial-gradient(ellipse at 82% 58%, rgba(160,176,194,.16) 0%, rgba(255,255,255,.65) 45%, transparent 70%),
+    linear-gradient(163deg, transparent 26%, rgba(158,174,192,.11) 29%, rgba(255,255,255,.72) 32%, transparent 36%),
+    linear-gradient(18deg, transparent 61%, rgba(158,174,192,.12) 64%, rgba(255,255,255,.68) 67%, transparent 71%);
+  color:#4f6073;
+  padding:26px 22px 22px;
+  box-shadow:0 14px 30px #71849a29, inset 0 0 18px rgba(175,188,204,.16);
+  border-left:1px solid #e7e2d6;
+  border-right:1px solid #e7e2d6;
+  position:relative;
+  transform-origin:top center;
+  animation:receiptPrint 2.4s steps(48,end) forwards;
+}
+.receipt-paper::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fcfaf3 5px),linear-gradient(45deg,transparent 5px,#fcfaf3 5px);background-size:12px 10px;background-repeat:repeat-x}
+@keyframes receiptPrint{
+  0%{transform:translateY(-94%);opacity:.35}
+  100%{transform:translateY(0);opacity:1}
+}
+.rcp-title{text-align:center;font-family:'Caveat','LXGW WenKai TC',cursive;font-weight:700;font-size:30px;line-height:1.15;letter-spacing:.5px;color:#5c7490;margin-bottom:4px;word-break:break-word}
+.rcp-sub{text-align:center;font-size:11px;color:#8c9baa;letter-spacing:1px;margin-bottom:14px}
+.rcp-mvp-box{width:68%;margin:10px auto 16px}
+.rcp-mvp{position:relative;border-radius:10px;overflow:hidden;border:1px dashed #c8d4e2;background:#f2f6fa;min-height:115px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(113,132,154,.1)}
+.rcp-mvp img{width:100%;max-height:175px;object-fit:cover;display:block}
+.rcp-hr{border:0;border-top:2px dotted #cbd6e2;margin:12px 0}
 .rcp-cols{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#8fa4bb;letter-spacing:.8px}
-.rcp-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:9px 0}
-.rcp-num{color:#9eafc3;font-weight:800;font-size:12px;margin-right:5px}
-.rcp-item-title{font-weight:800;font-size:15px;color:#4f6073}
-.rcp-item-desc{font-size:11px;color:#8998a9;margin-top:2px;line-height:1.45}
-.rcp-val{font-weight:800;font-size:14px;color:#5c7490;white-space:nowrap;text-align:right}
-.rcp-total{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;color:#4f6073;margin:10px 0}
-.rcp-barcode{height:38px;margin:14px auto 5px;width:82%;background:repeating-linear-gradient(90deg,#5c7490 0 2px,transparent 2px 5px,#5c7490 5px 9px,transparent 9px 11px,#5c7490 11px 12px,transparent 12px 16px,#5c7490 16px 19px,transparent 19px 22px)}
+.rcp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:11px 0}
+.rcp-num{color:#9eafc3;font-weight:800;font-size:11px;margin-right:6px}
+.rcp-item-title{font-weight:800;font-size:13px;letter-spacing:.5px;color:#5b6e82}
+.rcp-val{font-weight:800;font-size:14px;color:#5c7490;text-align:right}
+.rcp-total{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;color:#4f6073;margin:12px 0}
+.rcp-barcode{height:34px;margin:14px auto 6px;width:78%;background:repeating-linear-gradient(90deg,#5c7490 0 2px,transparent 2px 5px,#5c7490 5px 9px,transparent 9px 11px,#5c7490 11px 12px,transparent 12px 16px,#5c7490 16px 19px,transparent 19px 22px)}
 /* 分帳與計算機 */
 .split-box{background:#f7f9fc;border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
 .member-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -75,6 +89,8 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 @media(max-width:760px){header{padding:10px 15px;height:auto;min-height:68px;align-items:flex-start;gap:12px;flex-wrap:wrap}.topnav{gap:10px;flex-wrap:wrap}.topnav button{padding:8px;font-size:12px}.cards{grid-template-columns:1fr 1fr}.trip-layout{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;gap:4px}.side button{white-space:nowrap;width:auto}.trip-head{padding:16px}.formgrid{grid-template-columns:1fr}.hero h1{font-size:24px}}
 @media(max-width:470px){.cards{grid-template-columns:1fr}.logo{font-size:18px}.topnav{width:100%;gap:9px}.topnav button{font-size:11px;padding:8px 10px}.panel{padding:15px}.item{padding:12px 9px}.trip-head{align-items:flex-start;gap:14px;flex-direction:column}.trip-head>div:last-child{gap:14px}.trip-head h1{font-size:20px}.day-nav{gap:6px}.day-nav button{padding:8px 10px}.day-tabs{margin-left:-3px;margin-right:-3px}.day-tab{min-width:92px;padding:10px 13px}.day-swipe-hint{font-size:11px}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </head>
 <body>
 <header><div class="logo" onclick="goHome()" title="回到我的旅程"><span><img src="1tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-right:6px"></span> 旅記 <img src="2tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-left:6px"></div><div class="topnav"><button class="active" id="navHome" onclick="goHome()">我的旅程</button><button onclick="exportData()">匯出備份</button><button onclick="document.getElementById('importFile').click()">匯入</button><button onclick="googleLogin()">Google 登入／同步</button><span id="syncStatus" class="sync-status"></span></div></header>
@@ -100,7 +116,6 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 const sections=[
   ['itinerary','🗓️','行程安排'],
   ['split',`<img src="money.png" style="height:17px;width:auto;vertical-align:middle;margin-right:2px">`,'分帳'],
-  ['overview','🧾','旅程總覽'],
   ['shopping','🛍️','採購清單'],
   ['emergency','☎️','緊急號碼'],
   ['refs','🔗','行程參考資料'],
@@ -367,28 +382,18 @@ function overviewPage(p,t){
   ensure(t,'days',[]);
   ensure(t,'expenses',[]);
   ensure(t,'members',[]);
-  ensure(t,'shopping',{buy:[],gift:[]});
-  ensure(t,'luggage',[]);
-  const tone=t.mvpTone||'tone-mist';
   const totalPlans=t.days.reduce((s,d)=>s+(d.items||[]).length,0);
-  const totalShop=(t.shopping?.buy?.length||0)+(t.shopping?.gift?.length||0);
   const totalSpent=t.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
-  const packDone=t.luggage.filter(x=>x.done).length;
-  const topPlaces=t.days.flatMap(d=>(d.items||[]).map(i=>i.title)).filter(Boolean).slice(0,4).join(' · ');
-  const toneBtns=[
-    ['tone-mist','霧藍統一'],
-    ['tone-cream','奶油復古'],
-    ['tone-film','柔光膠片'],
-    ['','原圖色調']
-  ].map(([cls,label])=>`<button type="button" class="tiny ${tone===cls?'primary':''}" onclick="setMvpTone('${cls}')">${label}</button>`).join('');
+  const crewText=t.members.length?t.members.join(' · '):'Solo Trip';
+  const subParts=[t.start?(t.end?`${t.start} - ${t.end}`:t.start):'',t.place||''].filter(Boolean);
 
-  p.innerHTML=heading('🧾 旅程總覽','自動將整趟行程、戰利品與花費列印成專屬紀念明細。',`
-    <button class="primary" onclick="reprintReceipt()">🖨️ 重新列印明細</button>
-    <button class="softbtn" onclick="document.getElementById('mvp_file_input').click()">📷 上傳 MVP 照片</button>
+  p.innerHTML=heading('🧾 旅程總覽','自動將整趟旅行印成專屬紀念明細。',`
+    <button class="primary" onclick="saveReceiptImage()">📸 儲存收據圖片</button>
+    <button class="softbtn" onclick="reprintReceipt()">🖨️ 重新列印</button>
+    <button class="softbtn" onclick="document.getElementById('mvp_file_input').click()">📷 ${t.mvpPhoto?'更換照片':'放 MVP 照片'}</button>
     ${t.mvpPhoto?`<button class="softbtn danger" onclick="clearMvpPhoto()">移除照片</button>`:''}
   `)+`
   <input id="mvp_file_input" type="file" accept="image/*" hidden onchange="uploadMvpPhoto(event)">
-  ${t.mvpPhoto?`<div class="toolbar" style="justify-content:center;margin-top:0">${toneBtns}</div>`:''}
   <div class="printer-wrap">
     <div class="printer-body">
       <div class="printer-top-badge"><span class="printer-dot"></span><span class="printer-dot"></span><span class="printer-dot"></span></div>
@@ -396,58 +401,44 @@ function overviewPage(p,t){
     </div>
     <div class="receipt-viewport">
       <div class="receipt-paper" id="receiptPaper">
-        <div class="rcp-logo">旅記 ✿ RECEIPT</div>
-        <div class="rcp-sub">${esc(t.name||'YOUR TRIP')} · ${esc(t.place||'TRAVEL NOTEBOOK')}</div>
+        <div class="rcp-title">${esc(t.name||'My Travel Note')}</div>
+        <div class="rcp-sub">${esc(subParts.join(' · ')||'MEMORIES RECEIPT')}</div>
 
-        <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()" title="點選更換 MVP 照片">
-          <span class="rcp-mvp-tag">★ TRIP MVP</span>
-          ${t.mvpPhoto
-            ? `<img src="${t.mvpPhoto}" class="${esc(tone)}" alt="MVP 照片">`
-            : `<div style="text-align:center;padding:24px;color:#8fa4bb">📷 點這裡放一張本趟 MVP 照片<br><small style="font-size:11px;opacity:.8">支援自動套用霧藍／奶油統一色調</small></div>`}
+        <div class="rcp-mvp-box ${t.mvpPhoto?'has-photo':'no-photo'}" id="rcpMvpBox">
+          <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()" title="點選上傳或更換 MVP 照片">
+            ${t.mvpPhoto
+              ? `<img src="${t.mvpPhoto}" alt="MVP 照片">`
+              : `<div style="text-align:center;padding:18px 12px;color:#8fa4bb;font-size:12px">📷 點此放 MVP 照片<br><small style="font-size:10px;opacity:.85">自動轉為霧藍色調 · 未放存圖時自動略過</small></div>`}
+          </div>
         </div>
 
-        <div class="rcp-cols"><span>TRIP SUMMARY</span><span>STAT</span></div>
+        <div class="rcp-cols"><span>ITEM</span><span>DETAIL</span></div>
         <hr class="rcp-hr">
 
         <div class="rcp-row">
-          <div>
-            <div class="rcp-item-title"><span class="rcp-num">01</span>行程足跡</div>
-            <div class="rcp-item-desc">${topPlaces?esc(topPlaces):'尚未安排具體景點'}</div>
-          </div>
-          <div class="rcp-val">${t.days.length} 天 / ${totalPlans} 站</div>
+          <div class="rcp-item-title"><span class="rcp-num">01</span>DAYS & SPOTS</div>
+          <div class="rcp-val">${t.days.length} Days · ${totalPlans} Places</div>
         </div>
         <hr class="rcp-hr">
 
         <div class="rcp-row">
-          <div>
-            <div class="rcp-item-title"><span class="rcp-num">02</span>採購與伴手禮</div>
-            <div class="rcp-item-desc">購買清單 ${t.shopping?.buy?.length||0} 項 · 伴手禮 ${t.shopping?.gift?.length||0} 項</div>
-          </div>
-          <div class="rcp-val">${totalShop} 項</div>
-        </div>
-        <hr class="rcp-hr">
-
-        <div class="rcp-row">
-          <div>
-            <div class="rcp-item-title"><span class="rcp-num">03</span>同行旅伴與行李</div>
-            <div class="rcp-item-desc">${t.members.length?esc(t.members.join('、')):'個人獨旅'} · 行李已收 ${packDone}/${t.luggage.length}</div>
-          </div>
-          <div class="rcp-val">${Math.max(1,t.members.length)} 人</div>
+          <div class="rcp-item-title"><span class="rcp-num">02</span>CREW</div>
+          <div class="rcp-val" style="max-width:62%;word-break:break-word">${esc(crewText)}</div>
         </div>
         <hr class="rcp-hr">
 
         <div class="rcp-total">
-          <span>TOTAL EXPENSE</span>
+          <span>TOTAL</span>
           <span>${esc(t.currency||'TWD')} ${totalSpent.toLocaleString()}</span>
         </div>
         <hr class="rcp-hr">
 
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#8998a9">
-          <span>${esc(t.start||'DATE TBD')}${t.end?' ~ '+esc(t.end):''}</span>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#8c9baa;letter-spacing:.5px">
+          <span>${esc(t.start||'TRIP')}</span>
           <span>#${esc(t.id.toUpperCase())}</span>
         </div>
         <div class="rcp-barcode"></div>
-        <div style="text-align:center;font-size:10px;color:#8fa4bb;letter-spacing:1px">THANK YOU FOR TRAVELING · 旅記</div>
+        <div style="text-align:center;font-size:10px;color:#8fa4bb;letter-spacing:1.2px">HAVE A NICE TRIP ✿</div>
       </div>
     </div>
   </div>`;
@@ -457,30 +448,82 @@ function reprintReceipt(){
   if(!el) return;
   el.style.animation='none';
   el.offsetHeight;
-  el.style.animation='receiptPrint 1.15s cubic-bezier(.22,.85,.36,1) forwards';
+  el.style.animation='receiptPrint 2.4s steps(48,end) forwards';
+}
+function applyMistBlueTone(file,cb){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxW=720;
+      const scale=Math.min(1,maxW/img.width);
+      const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+      const c=document.createElement('canvas');
+      c.width=w;c.height=h;
+      const ctx=c.getContext('2d');
+      ctx.drawImage(img,0,0,w,h);
+      const imgData=ctx.getImageData(0,0,w,h);
+      const d=imgData.data;
+      // 像素級轉換為低飽和霧藍色調 (#8fa4bb 基調)
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],g=d[i+1],b=d[i+2];
+        const lum=0.299*r+0.587*g+0.114*b;
+        const soft=lum*0.86+26; // 柔化對比與提亮暗部
+        const nr=r*0.30+soft*0.70-6;
+        const ng=g*0.32+soft*0.68+2;
+        const nb=b*0.36+soft*0.64+16;
+        d[i]=Math.max(0,Math.min(255,nr));
+        d[i+1]=Math.max(0,Math.min(255,ng));
+        d[i+2]=Math.max(0,Math.min(255,nb));
+      }
+      ctx.putImageData(imgData,0,0);
+      cb(c.toDataURL('image/jpeg',0.85));
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 function uploadMvpPhoto(e){
   const file=e.target.files&&e.target.files[0];
   if(!file) return;
-  compressImageFile(file,data=>{
+  applyMistBlueTone(file,data=>{
     const t=activeTrip();
     t.mvpPhoto=data;
-    if(!t.mvpTone) t.mvpTone='tone-mist';
     persist();
     renderPanel();
   });
-}
-function setMvpTone(cls){
-  const t=activeTrip();
-  t.mvpTone=cls;
-  persist();
-  renderPanel();
 }
 function clearMvpPhoto(){
   const t=activeTrip();
   t.mvpPhoto='';
   persist();
   renderPanel();
+}
+async function saveReceiptImage(){
+  const paper=$('receiptPaper');
+  if(!paper || typeof html2canvas==='undefined'){
+    alert('圖片工具載入中，請稍候再試一次！');
+    return;
+  }
+  const t=activeTrip();
+  const mvpBox=$('rcpMvpBox');
+  const hideEmptyBox=!t.mvpPhoto && mvpBox;
+  const prevAnim=paper.style.animation;
+  const prevTrans=paper.style.transform;
+  paper.style.animation='none';
+  paper.style.transform='none';
+  if(hideEmptyBox) mvpBox.style.display='none';
+  try{
+    const canvas=await html2canvas(paper,{scale:2.5,backgroundColor:'#f3f6fa',useCORS:true});
+    const link=document.createElement('a');
+    link.download=`${(t.name||'receipt').replace(/[\\/:*?"<>|]/g,'_')}.png`;
+    link.href=canvas.toDataURL('image/png');
+    link.click();
+  }finally{
+    if(hideEmptyBox) mvpBox.style.display='';
+    paper.style.animation=prevAnim;
+    paper.style.transform=prevTrans;
+  }
 }
 /* 💰 分帳頁面 */
 function splitPage(p,t){
