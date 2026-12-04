@@ -457,14 +457,21 @@ async function renderReceiptDataUrl(){
   const hideEmptyBox=!t.mvpPhoto && mvpBox;
   const prevAnim=paper.style.animation;
   const prevTrans=paper.style.transform;
+  const prevBg=paper.style.backgroundImage;
   paper.style.animation='none';
   paper.style.transform='none';
+  // 截圖時改用純漸層皺褶（避免 SVG data URI 在部分 iOS 瀏覽器卡住）
+  paper.style.backgroundImage='linear-gradient(132deg, rgba(145,162,182,.18) 0%, rgba(255,255,255,.85) 14%, rgba(135,152,172,.22) 27%, rgba(255,255,255,.8) 41%, rgba(145,162,182,.19) 56%, rgba(255,255,255,.85) 72%, rgba(140,158,178,.2) 86%, rgba(255,255,255,.75) 100%), linear-gradient(42deg, rgba(140,158,178,.16) 0%, transparent 18%, rgba(255,255,255,.82) 33%, rgba(135,152,172,.22) 49%, transparent 65%, rgba(255,255,255,.85) 80%, rgba(140,158,178,.18) 100%)';
   if(hideEmptyBox) mvpBox.style.display='none';
   try{
-    const canvas=await html2canvas(paper,{scale:2.5,backgroundColor:'#f3f6fa',useCORS:true});
+    const canvas=await html2canvas(paper,{scale:2.5,backgroundColor:'#f3f6fa',useCORS:true,allowTaint:true});
     return canvas.toDataURL('image/png');
+  }catch(err){
+    console.error(err);
+    return null;
   }finally{
     if(hideEmptyBox) mvpBox.style.display='';
+    paper.style.backgroundImage=prevBg;
     paper.style.animation=prevAnim;
     paper.style.transform=prevTrans;
   }
@@ -540,14 +547,22 @@ function clearMvpPhoto(){
 async function saveReceiptImage(){
   const url=await renderReceiptDataUrl();
   if(!url){
-    alert('圖片工具載入中，請稍候再試一次！');
+    alert('圖片產生失敗，請稍候再試一次！');
     return;
   }
+  // 確保長按圖層也同步更新
+  prepareLongPressReceipt();
+  // 開啟圖片預覽視窗，iPhone 可直接長按圖片「儲存影像」或直接下載
   const t=activeTrip();
-  const link=document.createElement('a');
-  link.download=`${(t.name||'receipt').replace(/[\\/:*?"<>|]/g,'_')}.png`;
-  link.href=url;
-  link.click();
+  const fileName=`${(t.name||'receipt').replace(/[\\/:*?"<>|]/g,'_')}.png`;
+  showModal('📸 長按下方收據即可儲存至相簿',`
+    <div style="text-align:center">
+      <img src="${url}" alt="收據預覽" style="max-width:100%;border-radius:12px;box-shadow:0 8px 24px rgba(113,132,154,.22);-webkit-touch-callout:default">
+      <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+        <a href="${url}" download="${fileName}" class="primary" style="text-decoration:none;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:800;display:inline-block">⬇️ 直接下載 PNG</a>
+      </div>
+    </div>
+  `);
 }
 /* 💰 分帳頁面 */
 function splitPage(p,t){
