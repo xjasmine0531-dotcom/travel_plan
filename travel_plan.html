@@ -40,22 +40,24 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 .printer-slot-inner{width:100%;height:4px;background:#2b3642;border-radius:99px}
 .receipt-viewport{overflow:hidden;padding:0 16px 24px;margin-top:-7px}
 .receipt-paper{
-  background-color:#fcfaf3;
+  background-color:#fbf8ef;
   background-image:
-    radial-gradient(ellipse at 18% 22%, rgba(255,255,255,.78) 0%, rgba(168,182,198,.13) 48%, transparent 72%),
-    radial-gradient(ellipse at 82% 58%, rgba(160,176,194,.16) 0%, rgba(255,255,255,.65) 45%, transparent 70%),
-    linear-gradient(163deg, transparent 26%, rgba(158,174,192,.11) 29%, rgba(255,255,255,.72) 32%, transparent 36%),
-    linear-gradient(18deg, transparent 61%, rgba(158,174,192,.12) 64%, rgba(255,255,255,.68) 67%, transparent 71%);
+    linear-gradient(132deg, rgba(145,162,182,.18) 0%, rgba(255,255,255,.85) 14%, rgba(135,152,172,.22) 27%, rgba(255,255,255,.8) 41%, rgba(145,162,182,.19) 56%, rgba(255,255,255,.85) 72%, rgba(140,158,178,.2) 86%, rgba(255,255,255,.75) 100%),
+    linear-gradient(42deg, rgba(140,158,178,.16) 0%, transparent 18%, rgba(255,255,255,.82) 33%, rgba(135,152,172,.22) 49%, transparent 65%, rgba(255,255,255,.85) 80%, rgba(140,158,178,.18) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='4' seed='9' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23ffffff' surfaceScale='3.2'%3E%3CfeDistantLight azimuth='55' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)' opacity='0.34'/%3E%3C/svg%3E");
+  background-blend-mode:multiply,soft-light,multiply;
   color:#4f6073;
   padding:26px 22px 22px;
-  box-shadow:0 14px 30px #71849a29, inset 0 0 18px rgba(175,188,204,.16);
-  border-left:1px solid #e7e2d6;
-  border-right:1px solid #e7e2d6;
+  box-shadow:0 14px 30px #71849a2b, inset 0 0 22px rgba(155,170,188,.24);
+  border-left:1px solid #e2ddd0;
+  border-right:1px solid #e2ddd0;
   position:relative;
   transform-origin:top center;
   animation:receiptPrint 2.4s steps(48,end) forwards;
 }
-.receipt-paper::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fcfaf3 5px),linear-gradient(45deg,transparent 5px,#fcfaf3 5px);background-size:12px 10px;background-repeat:repeat-x}
+.receipt-paper::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fbf8ef 5px),linear-gradient(45deg,transparent 5px,#fbf8ef 5px);background-size:12px 10px;background-repeat:repeat-x}
+.rcp-longpress-img{position:absolute;inset:0;width:100%;height:100%;opacity:.01;z-index:3;-webkit-touch-callout:default;user-select:auto}
+.rcp-mvp-box{z-index:4}
 @keyframes receiptPrint{
   0%{transform:translateY(-94%);opacity:.35}
   100%{transform:translateY(0);opacity:1}
@@ -388,7 +390,7 @@ function overviewPage(p,t){
   const crewText=t.members.length?t.members.join(' · '):'Solo Trip';
   const subParts=[t.start?(t.end?`${t.start} - ${t.end}`:t.start):'',t.place||''].filter(Boolean);
 
-  p.innerHTML=heading('🧾 旅程總覽','自動將整趟旅行印成專屬紀念明細。',`
+  p.innerHTML=heading('🧾 旅程總覽','印製完成後，可直接長按收據儲存圖片，或點上方按鈕下載。',`
     <button class="primary" onclick="saveReceiptImage()">📸 儲存收據圖片</button>
     <button class="softbtn" onclick="reprintReceipt()">🖨️ 重新列印</button>
     <button class="softbtn" onclick="document.getElementById('mvp_file_input').click()">📷 ${t.mvpPhoto?'更換照片':'放 MVP 照片'}</button>
@@ -409,7 +411,7 @@ function overviewPage(p,t){
           <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()" title="點選上傳或更換 MVP 照片">
             ${t.mvpPhoto
               ? `<img src="${t.mvpPhoto}" alt="MVP 照片">`
-              : `<div style="text-align:center;padding:18px 12px;color:#8fa4bb;font-size:12px">📷 點此放 MVP 照片<br><small style="font-size:10px;opacity:.85">自動轉為霧藍色調 · 未放存圖時自動略過</small></div>`}
+              : `<div style="text-align:center;padding:12px 8px;color:#8fa4bb;font-size:11px">📷 點此放 MVP 照片<br><small style="font-size:9.5px;opacity:.85">自動霧藍色調</small></div>`}
           </div>
         </div>
 
@@ -443,13 +445,50 @@ function overviewPage(p,t){
       </div>
     </div>
   </div>`;
+  setTimeout(prepareLongPressReceipt,2500);
+}
+async function renderReceiptDataUrl(){
+  const paper=$('receiptPaper');
+  if(!paper || typeof html2canvas==='undefined') return null;
+  const t=activeTrip();
+  const mvpBox=$('rcpMvpBox');
+  const oldImg=paper.querySelector('.rcp-longpress-img');
+  if(oldImg) oldImg.remove();
+  const hideEmptyBox=!t.mvpPhoto && mvpBox;
+  const prevAnim=paper.style.animation;
+  const prevTrans=paper.style.transform;
+  paper.style.animation='none';
+  paper.style.transform='none';
+  if(hideEmptyBox) mvpBox.style.display='none';
+  try{
+    const canvas=await html2canvas(paper,{scale:2.5,backgroundColor:'#f3f6fa',useCORS:true});
+    return canvas.toDataURL('image/png');
+  }finally{
+    if(hideEmptyBox) mvpBox.style.display='';
+    paper.style.animation=prevAnim;
+    paper.style.transform=prevTrans;
+  }
+}
+async function prepareLongPressReceipt(){
+  const paper=$('receiptPaper');
+  if(!paper) return;
+  const url=await renderReceiptDataUrl();
+  if(!url || !$('receiptPaper')) return;
+  const img=document.createElement('img');
+  img.src=url;
+  img.alt='旅程總覽收據';
+  img.className='rcp-longpress-img';
+  paper.appendChild(img);
 }
 function reprintReceipt(){
   const el=$('receiptPaper');
   if(!el) return;
+  const oldImg=el.querySelector('.rcp-longpress-img');
+  if(oldImg) oldImg.remove();
   el.style.animation='none';
   el.offsetHeight;
   el.style.animation='receiptPrint 2.4s steps(48,end) forwards';
+  setTimeout(prepareLongPressReceipt,2500);
 }
 function applyMistBlueTone(file,cb){
   const reader=new FileReader();
@@ -465,8 +504,6 @@ function applyMistBlueTone(file,cb){
       ctx.drawImage(img,0,0,w,h);
       const imgData=ctx.getImageData(0,0,w,h);
       const d=imgData.data;
-      // 像素級轉換為低飽和霧藍色調 (#8fa4bb 基調)
-      // 日系清新霧藍色調（保留色彩鮮活度＋淡淡冷藍空氣感）
       for(let i=0;i<d.length;i+=4){
         const r=d[i],g=d[i+1],b=d[i+2];
         const lum=0.299*r+0.587*g+0.114*b;
@@ -501,30 +538,16 @@ function clearMvpPhoto(){
   renderPanel();
 }
 async function saveReceiptImage(){
-  const paper=$('receiptPaper');
-  if(!paper || typeof html2canvas==='undefined'){
+  const url=await renderReceiptDataUrl();
+  if(!url){
     alert('圖片工具載入中，請稍候再試一次！');
     return;
   }
   const t=activeTrip();
-  const mvpBox=$('rcpMvpBox');
-  const hideEmptyBox=!t.mvpPhoto && mvpBox;
-  const prevAnim=paper.style.animation;
-  const prevTrans=paper.style.transform;
-  paper.style.animation='none';
-  paper.style.transform='none';
-  if(hideEmptyBox) mvpBox.style.display='none';
-  try{
-    const canvas=await html2canvas(paper,{scale:2.5,backgroundColor:'#f3f6fa',useCORS:true});
-    const link=document.createElement('a');
-    link.download=`${(t.name||'receipt').replace(/[\\/:*?"<>|]/g,'_')}.png`;
-    link.href=canvas.toDataURL('image/png');
-    link.click();
-  }finally{
-    if(hideEmptyBox) mvpBox.style.display='';
-    paper.style.animation=prevAnim;
-    paper.style.transform=prevTrans;
-  }
+  const link=document.createElement('a');
+  link.download=`${(t.name||'receipt').replace(/[\\/:*?"<>|]/g,'_')}.png`;
+  link.href=url;
+  link.click();
 }
 /* 💰 分帳頁面 */
 function splitPage(p,t){
