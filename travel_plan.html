@@ -40,25 +40,22 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 .printer-slot-inner{width:100%;height:4px;background:#2b3642;border-radius:99px}
 .receipt-viewport{overflow:hidden;padding:0 16px 24px;margin-top:-7px}
 .receipt-paper{
-  background-color:#fcf9f0;
+  background-color:#fffdf8;
   background-image:
-    radial-gradient(ellipse 38% 26% at 22% 18%, rgba(165,154,136,.16) 0%, transparent 70%),
-    radial-gradient(ellipse 42% 30% at 78% 34%, rgba(160,149,130,.18) 0%, transparent 72%),
-    radial-gradient(ellipse 36% 28% at 30% 62%, rgba(165,154,136,.16) 0%, transparent 70%),
-    radial-gradient(ellipse 45% 32% at 74% 82%, rgba(160,149,130,.17) 0%, transparent 74%),
-    conic-gradient(from 35deg at 28% 26%, transparent 0deg, rgba(162,150,132,.14) 32deg, rgba(255,255,255,.55) 42deg, transparent 78deg),
-    conic-gradient(from 210deg at 72% 48%, transparent 0deg, rgba(162,150,132,.15) 28deg, rgba(255,255,255,.55) 38deg, transparent 75deg),
-    conic-gradient(from 115deg at 36% 76%, transparent 0deg, rgba(162,150,132,.14) 30deg, rgba(255,255,255,.5) 40deg, transparent 76deg);
+    radial-gradient(rgba(143,164,187,.09) 1px, transparent 0),
+    radial-gradient(rgba(143,164,187,.06) 1px, transparent 0);
+  background-size:18px 18px;
+  background-position:0 0, 9px 9px;
   color:#4f6073;
   padding:26px 22px 22px;
-  box-shadow:0 14px 30px #71849a2b, inset 0 0 18px rgba(175,165,148,.22);
-  border-left:1px solid #e6e0d2;
-  border-right:1px solid #e6e0d2;
+  box-shadow:0 12px 28px rgba(113,132,154,.14);
+  border:1px solid #e4ebf2;
+  border-bottom:none;
   position:relative;
   transform-origin:top center;
   animation:receiptPrint 2.4s steps(48,end) forwards;
 }
-.receipt-paper::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fbf8ef 5px),linear-gradient(45deg,transparent 5px,#fbf8ef 5px);background-size:12px 10px;background-repeat:repeat-x}
+.receipt-paper::after{content:'';position:absolute;left:-1px;right:-1px;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fffdf8 5px),linear-gradient(45deg,transparent 5px,#fffdf8 5px);background-size:12px 10px;background-repeat:repeat-x}
 .rcp-longpress-img{position:absolute;inset:0;width:100%;height:100%;opacity:.02;z-index:3;-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important;pointer-events:auto !important}
 .rcp-mvp-box{z-index:4}
 @keyframes receiptPrint{
