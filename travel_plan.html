@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 <script>
 const sections=[
   ['itinerary','🗓️','行程安排'],
-  ['split','💰','分帳'],
+  ['split',`<img src="money.png" style="height:17px;width:auto;vertical-align:middle;margin-right:2px">`,'分帳'],
   ['shopping','🛍️','採購清單'],
   ['emergency','☎️','緊急號碼'],
   ['refs','🔗','行程參考資料'],
@@ -342,7 +342,7 @@ function splitPage(p,t){
   const settlements=calcSettlements(t.members,t.expenses,t.settledTransfers);
   const totalSpent=t.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
 
-  p.innerHTML=heading('💰 旅遊分帳','所有共享成員皆可新增款項，系統自動計算「誰給誰多少」。',
+  p.innerHTML=heading(`<img src="money.png" style="height:23px;width:auto;vertical-align:middle;margin-right:4px"> 旅遊分帳`,'所有共享成員皆可新增款項，系統自動計算「誰給誰多少」。',
     `<button class="primary" onclick="openExpenseModal()">＋ 新增款項</button><button class="softbtn" onclick="openShareModal()">🔗共享連結</button>`)+`
     <div class="split-box">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
