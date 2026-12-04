@@ -393,20 +393,37 @@ function splitPage(p,t){
         </div>`:''}
     </div>
 
-    <h3 style="margin-top:20px">🧾 款項明細</h3>
-    ${t.expenses.length?t.expenses.slice().reverse().map(ex=>`
-      <div class="plan-card" onclick="openExpenseModal('${ex.id}')">
+<h3 style="margin-top:20px">🧾 款項明細 <span class="meta" style="font-weight:400">（勾選已轉帳給付款人的人名）</span></h3>
+    ${t.expenses.length?t.expenses.slice().reverse().map(ex=>{
+      const paidList=Array.isArray(ex.paidMembers)?ex.paidMembers:[];
+      const splitMembers=ex.splitWith||[];
+      const needPayMembers=splitMembers.filter(m=>m!==ex.payer);
+      const allPaid=needPayMembers.length>0 && needPayMembers.every(m=>paidList.includes(m));
+      const shareAmt=splitMembers.length?Math.round((Number(ex.amount)||0)/splitMembers.length*10)/10:0;
+      return `
+      <div class="plan-card" style="${allPaid?'opacity:.62;background:#f8fafc':''}" onclick="openExpenseModal('${ex.id}')">
         <div class="day-card-head">
-          <div>
-            <div class="item-title">${esc(ex.title||'未命名款項')}</div>
-            <div class="meta">先付：<b>${esc(ex.payer)}</b> ｜ 分攤（${(ex.splitWith||[]).length}人）：${esc((ex.splitWith||[]).join('、'))}</div>
+          <div style="min-width:0;flex:1">
+            <div class="item-title" style="${allPaid?'text-decoration:line-through;color:#8fa0b2':''}">${esc(ex.title||'未命名款項')}</div>
+            <div class="meta">先付：<b>${esc(ex.payer)}</b> ｜ 每人應分：${esc(t.currency)} ${shareAmt.toLocaleString()}</div>
           </div>
-          <div style="text-align:right">
+          <div style="text-align:right;flex-shrink:0;margin-left:8px">
             <div class="settle-amt">${esc(t.currency)} ${Number(ex.amount||0).toLocaleString()}</div>
             <button type="button" class="tiny danger" style="margin-top:4px" onclick="event.stopPropagation();removeExpense('${ex.id}')">刪除</button>
           </div>
         </div>
-      </div>`).join(''):'<div class="empty">還沒有分帳紀錄，點上方「＋ 新增款項」開始記帳吧！</div>'}
+        ${needPayMembers.length?`
+          <div class="member-chips" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)" onclick="event.stopPropagation()">
+            <span class="meta" style="align-self:center">已轉給 ${esc(ex.payer)}：</span>
+            ${needPayMembers.map(m=>{
+              const checked=paidList.includes(m);
+              return `<label class="chk-pill" style="padding:4px 10px;font-size:12px;${checked?'background:#edf2f7;color:#8fa0b2;text-decoration:line-through':''}">
+                <input type="checkbox" ${checked?'checked':''} onchange="toggleMemberPaid('${ex.id}','${esc(m)}',this.checked)"> ${esc(m)}
+              </label>`;
+            }).join('')}
+          </div>`:'<div class="meta" style="margin-top:6px">（僅付款人本人消費，無需他人轉帳）</div>'}
+      </div>`;
+    }).join(''):'<div class="empty">還沒有分帳紀錄，點上方「＋ 新增款項」開始記帳吧！</div>'}
   `;
 }
 
@@ -441,6 +458,19 @@ function removeSplitMember(idx){
   persist();
   renderPanel();
 }
+function toggleMemberPaid(expenseId,memberName,checked){
+  const t=activeTrip();
+  const ex=(t.expenses||[]).find(x=>x.id===expenseId);
+  if(!ex) return;
+  ex.paidMembers=Array.isArray(ex.paidMembers)?ex.paidMembers:[];
+  if(checked){
+    if(!ex.paidMembers.includes(memberName)) ex.paidMembers.push(memberName);
+  }else{
+    ex.paidMembers=ex.paidMembers.filter(m=>m!==memberName);
+  }
+  persist();
+  renderPanel();
+}
 function markTransferSettled(from,to,amount){
   const t=activeTrip();
   ensure(t,'settledTransfers',[]);
@@ -461,10 +491,15 @@ function calcSettlements(members,expenses,settledTransfers=[]){
     const amt=Number(ex.amount)||0;
     const payer=ex.payer;
     const split=(ex.splitWith||[]).filter(Boolean);
+    const paidList=Array.isArray(ex.paidMembers)?ex.paidMembers:[];
     if(!amt || !payer || !split.length) return;
-    bal[payer]=(bal[payer]||0)+amt;
     const share=amt/split.length;
-    split.forEach(m=>{bal[m]=(bal[m]||0)-share;});
+    split.forEach(m=>{
+      if(m===payer) return;
+      if(paidList.includes(m)) return;
+      bal[payer]=(bal[payer]||0)+share;
+      bal[m]=(bal[m]||0)-share;
+    });
   });
   (settledTransfers||[]).forEach(st=>{
     const amt=Number(st.amount)||0;
@@ -952,7 +987,7 @@ initFirebase();
 /* 視覺特效＋iPhone 左側邊緣滑動返回＋iOS PWA 外部連結外開 */
 (function(){
   const style = document.createElement('style');
-  style.textContent = `@keyframes xmasFall{0%{transform:translate(0,-20px) rotate(0deg);opacity:0}15%{opacity:0.8}50%{transform:translate(16px,50vh) rotate(180deg)}85%{opacity:0.8}100%{transform:translate(-12px,105vh) rotate(360deg);opacity:0}}.xmas-flake{position:fixed;top:-20px;pointer-events:none;z-index:9999;user-select:none;animation:xmasFall ease-in-out forwards}@keyframes starPop{0%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}45%{transform:translate(-50%,-95%) scale(1.22) rotate(18deg)}100%{transform:translate(-50%,-130%) scale(0.95) rotate(32deg)}}.click-star{position:fixed;pointer-events:none;z-index:10000;user-select:none;width:55px;height:55px;animation:starPop 0.28s ease-out forwards}.lying-pikmin{position:fixed;right:-58px;bottom:4px;width:238px;height:auto;pointer-events:none;z-index:9998;user-select:none}`;
+  style.textContent = `@keyframes xmasFall{0%{transform:translate(0,-20px) rotate(0deg);opacity:0}15%{opacity:0.8}50%{transform:translate(16px,50vh) rotate(180deg)}85%{opacity:0.8}100%{transform:translate(-12px,105vh) rotate(360deg);opacity:0}}.xmas-flake{position:fixed;top:-20px;pointer-events:none;z-index:9999;user-select:none;animation:xmasFall linear forwards}@keyframes starPop{0%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}45%{transform:translate(-50%,-95%) scale(1.22) rotate(18deg)}100%{transform:translate(-50%,-130%) scale(0.95) rotate(32deg)}}.click-star{position:fixed;pointer-events:none;z-index:10000;user-select:none;width:55px;height:55px;animation:starPop 0.28s ease-out forwards}.lying-pikmin{position:fixed;right:-58px;bottom:4px;width:238px;height:auto;pointer-events:none;z-index:9998;user-select:none}`;
   document.head.appendChild(style);
   const icons = ['❄', '❅', '✦', '✧', '⋆'];
   const colors = ['#b4c4d8', '#d4c391', '#c4d1e2', '#e2d2a4'];
