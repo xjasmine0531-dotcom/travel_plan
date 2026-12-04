@@ -40,17 +40,16 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 .printer-slot-inner{width:100%;height:4px;background:#2b3642;border-radius:99px}
 .receipt-viewport{overflow:hidden;padding:0 16px 24px;margin-top:-7px}
 .receipt-paper{
-  background-color:#fbf8ef;
+  background-color:#fcf9f0;
   background-image:
-    linear-gradient(132deg, rgba(145,162,182,.18) 0%, rgba(255,255,255,.85) 14%, rgba(135,152,172,.22) 27%, rgba(255,255,255,.8) 41%, rgba(145,162,182,.19) 56%, rgba(255,255,255,.85) 72%, rgba(140,158,178,.2) 86%, rgba(255,255,255,.75) 100%),
-    linear-gradient(42deg, rgba(140,158,178,.16) 0%, transparent 18%, rgba(255,255,255,.82) 33%, rgba(135,152,172,.22) 49%, transparent 65%, rgba(255,255,255,.85) 80%, rgba(140,158,178,.18) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='4' seed='9' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23ffffff' surfaceScale='3.2'%3E%3CfeDistantLight azimuth='55' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)' opacity='0.34'/%3E%3C/svg%3E");
-  background-blend-mode:multiply,soft-light,multiply;
+    linear-gradient(148deg, transparent 0%, rgba(175,165,148,.13) 11%, rgba(255,255,255,.75) 13%, transparent 18%, rgba(175,165,148,.15) 31%, rgba(255,255,255,.8) 33%, transparent 40%, rgba(175,165,148,.12) 56%, rgba(255,255,255,.75) 58%, transparent 66%, rgba(175,165,148,.14) 81%, rgba(255,255,255,.75) 83%, transparent 100%),
+    linear-gradient(32deg, transparent 0%, rgba(170,160,142,.12) 19%, rgba(255,255,255,.78) 21%, transparent 28%, rgba(170,160,142,.14) 47%, rgba(255,255,255,.8) 49%, transparent 57%, rgba(170,160,142,.12) 74%, rgba(255,255,255,.75) 76%, transparent 100%),
+    repeating-linear-gradient(179deg, rgba(175,165,148,.07) 0px, rgba(255,255,255,.45) 11px, rgba(175,165,148,.08) 22px);
   color:#4f6073;
   padding:26px 22px 22px;
-  box-shadow:0 14px 30px #71849a2b, inset 0 0 22px rgba(155,170,188,.24);
-  border-left:1px solid #e2ddd0;
-  border-right:1px solid #e2ddd0;
+  box-shadow:0 14px 30px #71849a2b, inset 0 0 18px rgba(180,170,152,.18);
+  border-left:1px solid #e6e0d2;
+  border-right:1px solid #e6e0d2;
   position:relative;
   transform-origin:top center;
   animation:receiptPrint 2.4s steps(48,end) forwards;
