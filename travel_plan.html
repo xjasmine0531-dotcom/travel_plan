@@ -103,7 +103,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 </section>
 <section id="workspace" class="workspace">
  <button class="back" onclick="goHome()">← 回到我的旅程</button>
- <div class="trip-head"><div><div class="eyebrow">YOUR TRAVEL NOTEBOOK</div><h1 id="tripTitle">旅程名稱</h1><div class="sub" id="tripDates"></div></div><div><button class="softbtn" onclick="openShareModal()">🤝 共享旅程</button><button class="softbtn" onclick="editTrip()">✎ 編輯旅程</button><button class="softbtn danger" onclick="deleteTrip()">刪除</button></div></div>
+ <div class="trip-head"><div><div class="eyebrow">YOUR TRAVEL NOTEBOOK</div><h1 id="tripTitle">旅程名稱</h1><div class="sub" id="tripDates"></div></div><div><button class="softbtn" onclick="openShareModal()">🤝 共享旅程<button class="softbtn" onclick="section='overview';renderPanel()">🧾 旅程總覽</button></button><button class="softbtn" onclick="editTrip()">✎ 編輯旅程</button><button class="softbtn danger" onclick="deleteTrip()">刪除</button></div></div>
  <div class="trip-layout"><aside class="side" id="sideNav"></aside><div class="panel" id="panel"></div></div>
 </section>
 </main>
