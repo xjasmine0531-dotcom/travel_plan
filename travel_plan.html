@@ -116,6 +116,18 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
   65%{opacity:1}
   100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.05) rotate(var(--rot));opacity:0}
 }
+/* 📓 輕量日系 5mm 方眼手帳紙底 + 選中分頁微立體壓邊 */
+body{
+  background-image:
+    linear-gradient(to right, rgba(143,164,187,.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(143,164,187,.11) 1px, transparent 1px) !important;
+  background-size:22px 22px !important;
+  background-attachment:fixed !important;
+}
+.tab.active,.pill.active{
+  box-shadow:inset 0 -2.5px 0 #8fa4bb, 0 4px 10px rgba(113,132,154,.14) !important;
+  transform:translateY(-1px);
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
