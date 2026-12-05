@@ -64,10 +64,16 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 }
 .rcp-title{text-align:center;font-weight:800;font-size:23px;line-height:1.25;letter-spacing:1.2px;color:#5c7490;margin-bottom:4px;word-break:break-word}
 .rcp-sub{text-align:center;font-size:11px;color:#8c9baa;letter-spacing:1px;margin-bottom:14px}
-.rcp-mvp-box{width:48%;margin:12px auto 16px;position:relative;transform:rotate(-1.5deg)}
-.rcp-mvp-box.has-photo::before{content:'';position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(2deg);width:44px;height:13px;background:rgba(143,164,187,.38);border-left:1px dashed rgba(255,255,255,.5);border-right:1px dashed rgba(255,255,255,.5);z-index:2;pointer-events:none}
-.rcp-mvp{position:relative;border-radius:6px;overflow:hidden;border:4px solid #fff;outline:1px solid #dce4ee;background:#f4f7fa;min-height:92px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(113,132,154,.14)}
-.rcp-mvp img{width:100%;max-height:125px;object-fit:cover;display:block;opacity:.93}
+.rcp-mvp-row{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px auto 18px;position:relative;z-index:4;padding:0 4px}
+.rcp-mvp-card{position:relative;flex:1;max-width:118px;min-width:74px;transition:transform .2s}
+.rcp-mvp-card.tilt-0{transform:rotate(-2.8deg) translateY(1px)}
+.rcp-mvp-card.tilt-1{transform:rotate(2.2deg) translateY(-2px)}
+.rcp-mvp-card.tilt-2{transform:rotate(-2.4deg) translateY(1px)}
+.rcp-mvp-card::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(2deg);width:32px;height:10px;background:rgba(143,164,187,.4);border-left:1px dashed rgba(255,255,255,.5);border-right:1px dashed rgba(255,255,255,.5);z-index:2;pointer-events:none}
+.rcp-mvp{position:relative;border-radius:5px;overflow:hidden;border:3.5px solid #fff;outline:1px solid #dce4ee;background:#f4f7fa;aspect-ratio:1/1.08;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(113,132,154,.15)}
+.rcp-mvp img{width:100%;height:100%;object-fit:cover;display:block;opacity:.94}
+.rcp-mvp-del{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:99px;background:rgba(79,96,115,.72);color:#fff;font-size:10px;line-height:16px;text-align:center;border:none;cursor:pointer;z-index:5;padding:0}
+.rcp-mvp-add{flex:0 0 68px;height:74px;border-radius:6px;border:1.5px dashed #cbd6e2;background:#f7faff;color:#8fa4bb;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transform:rotate(1.5deg)}
 .rcp-hr{border:0;border-top:2px dotted #cbd6e2;margin:12px 0}
 .rcp-cols{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#8fa4bb;letter-spacing:.8px}
 .rcp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:11px 0}
@@ -381,102 +387,308 @@ function enableAndCopyShare(){
 }
 
 /* 🧾 旅程總覽（小票機明細風格） */
+function formatReceiptDate(s,e){
+  const f=d=>d?d.replace(/-/g,'.'):'';
+  if(!s) return '';
+  if(!e || s===e) return f(s);
+  const sy=s.slice(0,4), ey=e.slice(0,4);
+  return `${f(s)} - ${sy===ey?f(e).slice(5):f(e)}`;
+}
+function getMvpPhotos(t){
+  if(Array.isArray(t.mvpPhotos)) return t.mvpPhotos.slice(0,3);
+  if(t.mvpPhoto) return [t.mvpPhoto];
+  return [];
+}
 function overviewPage(p,t){
   ensure(t,'days',[]);
   ensure(t,'expenses',[]);
   ensure(t,'members',[]);
+  const photos=getMvpPhotos(t);
   const totalPlans=t.days.reduce((s,d)=>s+(d.items||[]).length,0);
   const totalSpent=t.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
   const crewText=t.members.length?t.members.join(' · '):'Solo Trip';
-  const subParts=[t.start?(t.end?`${t.start} - ${t.end}`:t.start):'',t.place||''].filter(Boolean);
+  const dateText=formatReceiptDate(t.start,t.end);
+  const subParts=[dateText,t.place||''].filter(Boolean);
+
+  // 防止重複跳針：同一趟旅程只播放一次列印動畫，除非按重新列印
+  const shouldAnimate=(window._printedTripId!==t.id);
+  window._printedTripId=t.id;
+
+  const photoHtml=photos.length
+    ? `<div class="rcp-mvp-row" id="rcpMvpBox">
+        ${photos.map((src,idx)=>`
+          <div class="rcp-mvp-card tilt-${idx}">
+            <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()" title="點選新增照片">
+              <img src="${src}" alt="MVP 照片 ${idx+1}">
+            </div>
+            <button type="button" class="rcp-mvp-del" onclick="event.stopPropagation();removeMvpPhotoAt(${idx})" title="移除此張">×</button>
+          </div>
+        `).join('')}
+        ${photos.length<3?`<div class="rcp-mvp-add" onclick="document.getElementById('mvp_file_input').click()"><span>＋</span><span>新增(${photos.length}/3)</span></div>`:''}
+      </div>`
+    : `<div class="rcp-mvp-row no-photo" id="rcpMvpBox">
+        <div class="rcp-mvp-card tilt-0" style="max-width:148px">
+          <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()">
+            <div style="text-align:center;padding:10px 6px;color:#8fa4bb;font-size:10.5px">📷 放 MVP 照片<br><small style="font-size:9px;opacity:.85">最多 3 張橫排</small></div>
+          </div>
+        </div>
+      </div>`;
 
   p.innerHTML=heading('🧾 旅程總覽','印製完成後，可直接長按收據儲存圖片，或點上方按鈕下載。',`
     <button class="primary" onclick="saveReceiptImage()">📸 儲存收據圖片</button>
     <button class="softbtn" onclick="reprintReceipt()">🖨️ 重新列印</button>
-    <button class="softbtn" onclick="document.getElementById('mvp_file_input').click()">📷 ${t.mvpPhoto?'更換照片':'放 MVP 照片'}</button>
-    ${t.mvpPhoto?`<button class="softbtn danger" onclick="clearMvpPhoto()">移除照片</button>`:''}
+    <button class="softbtn" onclick="document.getElementById('mvp_file_input').click()">📷 ${photos.length?`新增照片 (${photos.length}/3)`:'放 MVP 照片'}</button>
+    ${photos.length?`<button class="softbtn danger" onclick="clearMvpPhoto()">清空照片</button>`:''}
   `)+`
-  <input id="mvp_file_input" type="file" accept="image/*" hidden onchange="uploadMvpPhoto(event)">
+  <input id="mvp_file_input" type="file" accept="image/*" multiple hidden onchange="uploadMvpPhoto(event)">
   <div class="printer-wrap">
     <div class="printer-body">
       <div class="printer-top-badge"><span class="printer-dot"></span><span class="printer-dot"></span><span class="printer-dot"></span></div>
       <div class="printer-slot"><div class="printer-slot-inner"></div></div>
     </div>
     <div class="receipt-viewport">
-      <div class="receipt-paper" id="receiptPaper">
+      <div class="receipt-paper" id="receiptPaper" style="${shouldAnimate?'':'animation:none;transform:none'}">
+        <div style="text-align:center;font-size:9.5px;font-weight:800;color:#9eafc3;letter-spacing:1.8px;margin-bottom:4px">OUR TRIP KEEPSAKE</div>
         <div class="rcp-title">${esc(t.name||'My Travel Note')}</div>
-        <div class="rcp-sub">${esc(subParts.join(' · ')||'MEMORIES RECEIPT')}</div>
+        <div class="rcp-sub">${esc(subParts.join(' · ')||'MEMORIES ARCHIVE')}</div>
 
-        <div class="rcp-mvp-box ${t.mvpPhoto?'has-photo':'no-photo'}" id="rcpMvpBox">
-          <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()" title="點選上傳或更換 MVP 照片">
-            ${t.mvpPhoto
-              ? `<img src="${t.mvpPhoto}" alt="MVP 照片">`
-              : `<div style="text-align:center;padding:12px 8px;color:#8fa4bb;font-size:11px">📷 點此放 MVP 照片<br><small style="font-size:9.5px;opacity:.85">自動霧藍色調</small></div>`}
-          </div>
-        </div>
+        ${photoHtml}
 
-        <div class="rcp-cols"><span>ITEM</span><span>DETAIL</span></div>
+        <div class="rcp-cols"><span>CHAPTER</span><span>MEMORIES</span></div>
         <hr class="rcp-hr">
 
         <div class="rcp-row">
-          <div class="rcp-item-title"><span class="rcp-num">01</span>DAYS & SPOTS</div>
-          <div class="rcp-val">${t.days.length} Days · ${totalPlans} Places</div>
+          <div class="rcp-item-title"><span class="rcp-num">01</span>FOOTPRINTS</div>
+          <div class="rcp-val">${t.days.length} Days · ${totalPlans} Spots</div>
         </div>
         <hr class="rcp-hr">
 
         <div class="rcp-row">
-          <div class="rcp-item-title"><span class="rcp-num">02</span>CREW</div>
+          <div class="rcp-item-title"><span class="rcp-num">02</span>COMPANIONS</div>
           <div class="rcp-val" style="max-width:62%;word-break:break-word">${esc(crewText)}</div>
         </div>
         <hr class="rcp-hr">
 
         <div class="rcp-total">
-          <span>TOTAL</span>
+          <span style="font-size:13px;letter-spacing:.6px">SHARED MOMENTS</span>
           <span>${esc(t.currency||'TWD')} ${totalSpent.toLocaleString()}</span>
         </div>
         <hr class="rcp-hr">
 
         <div style="display:flex;justify-content:space-between;font-size:10px;color:#8c9baa;letter-spacing:.5px">
-          <span>${esc(t.start||'TRIP')}</span>
+          <span>${esc(t.start?t.start.replace(/-/g,'.'):'KEEPSAKE')}</span>
           <span>#${esc(t.id.toUpperCase())}</span>
         </div>
         <div class="rcp-barcode"></div>
-        <div style="text-align:center;font-size:10px;color:#8fa4bb;letter-spacing:1.2px">HAVE A NICE TRIP ✿</div>
+        <div style="text-align:center;font-size:10px;color:#8fa4bb;letter-spacing:1.2px">SOME MOMENTS STAY FOREVER ✿</div>
       </div>
     </div>
   </div>`;
-  setTimeout(prepareLongPressReceipt,2500);
+  setTimeout(prepareLongPressReceipt,shouldAnimate?2500:120);
 }
 async function renderReceiptDataUrl(){
-  const paper=$('receiptPaper');
-  if(!paper || typeof html2canvas==='undefined') return null;
   const t=activeTrip();
-  const mvpBox=$('rcpMvpBox');
-  const oldImg=paper.querySelector('.rcp-longpress-img');
-  if(oldImg) oldImg.remove();
-  const hideEmptyBox=!t.mvpPhoto && mvpBox;
-  const prevAnim=paper.style.animation;
-  const prevTrans=paper.style.transform;
-  paper.style.animation='none';
-  paper.style.transform='none';
-  if(hideEmptyBox) mvpBox.style.display='none';
-  try{
-    const canvas=await html2canvas(paper,{scale:2.5,backgroundColor:'#f3f6fa',useCORS:true,allowTaint:true});
-    return canvas.toDataURL('image/png');
-  }catch(err){
-    console.error(err);
-    return null;
-  }finally{
-    if(hideEmptyBox) mvpBox.style.display='';
-    paper.style.animation=prevAnim;
-    paper.style.transform=prevTrans;
+  const photos=getMvpPhotos(t);
+  const totalPlans=(t.days||[]).reduce((s,d)=>s+(d.items||[]).length,0);
+  const totalSpent=(t.expenses||[]).reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const crewText=(t.members&&t.members.length)?t.members.join(' · '):'Solo Trip';
+  const dateText=formatReceiptDate(t.start,t.end);
+  const subParts=[dateText,t.place||''].filter(Boolean);
+  const subText=subParts.join(' · ')||'MEMORIES ARCHIVE';
+
+  const W=680, padX=44;
+  const c=document.createElement('canvas');
+  const ctx=c.getContext('2d');
+  const fontFam='-apple-system, BlinkMacSystemFont, "PingFang TC", "Hiragino Sans GB", "Microsoft JhengHei", sans-serif';
+
+  const loadedImgs=(await Promise.all(photos.map(src=>new Promise(res=>{
+    const im=new Image();
+    im.onload=()=>res(im);
+    im.onerror=()=>res(null);
+    im.src=src;
+  })))).filter(Boolean);
+
+  const count=loadedImgs.length;
+  const cardW=count===1?230:(count===2?210:176);
+  const cardH=Math.round(cardW*1.08);
+
+  let H=96+46+32;
+  if(count>0) H+=cardH+52;
+  H+=34+76+76+84+34+68+48;
+
+  c.width=W; c.height=H;
+
+  ctx.fillStyle='#fffdf8';
+  ctx.fillRect(0,0,W,H-14);
+
+  ctx.fillStyle='rgba(143,164,187,0.08)';
+  for(let py=12;py<H-20;py+=18){
+    for(let px=12;px<W-12;px+=18){
+      ctx.beginPath();
+      ctx.arc(px+((py/18)%2)*9,py,1.1,0,Math.PI*2);
+      ctx.fill();
+    }
   }
+
+  const drawDashed=(y)=>{
+    ctx.save();
+    ctx.strokeStyle='#cbd6e2';
+    ctx.lineWidth=3;
+    ctx.setLineDash([4,6]);
+    ctx.beginPath();ctx.moveTo(padX,y);ctx.lineTo(W-padX,y);ctx.stroke();
+    ctx.restore();
+  };
+
+  let y=46;
+  ctx.fillStyle='#9eafc3';
+  ctx.font=`800 16px ${fontFam}`;
+  ctx.textAlign='center';
+  ctx.fillText('OUR TRIP KEEPSAKE',W/2,y);
+  y+=42;
+
+  ctx.fillStyle='#5c7490';
+  ctx.font=`800 42px ${fontFam}`;
+  ctx.fillText(t.name||'My Travel Note',W/2,y);
+  y+=34;
+
+  ctx.fillStyle='#8c9baa';
+  ctx.font=`600 20px ${fontFam}`;
+  ctx.fillText(subText,W/2,y);
+  y+=26;
+
+  // 橫排最多 3 張隨機微傾斜拍立得
+  if(count>0){
+    const gap=18;
+    const totalRowW=count*cardW+(count-1)*gap;
+    const startX=(W-totalRowW)/2;
+    const angles=[-2.8,2.2,-2.4];
+    const yOffsets=[2,-3,2];
+
+    loadedImgs.forEach((im,idx)=>{
+      ctx.save();
+      const cx=startX+idx*(cardW+gap)+cardW/2;
+      const cy=y+cardH/2+16+(yOffsets[idx]||0);
+      ctx.translate(cx,cy);
+      ctx.rotate((angles[idx]||0)*Math.PI/180);
+
+      ctx.shadowColor='rgba(113,132,154,0.16)';
+      ctx.shadowBlur=14;
+      ctx.shadowOffsetY=5;
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(-cardW/2-7,-cardH/2-7,cardW+14,cardH+14);
+      ctx.shadowColor='transparent';
+
+      // 裁切置中填滿 (cover)
+      const ratio=Math.max(cardW/im.width,cardH/im.height);
+      const sw=cardW/ratio, sh=cardH/ratio;
+      const sx=(im.width-sw)/2, sy=(im.height-sh)/2;
+      ctx.drawImage(im,sx,sy,sw,sh,-cardW/2,-cardH/2,cardW,cardH);
+
+      // 霧藍紙膠帶
+      ctx.rotate(2*Math.PI/180);
+      ctx.fillStyle='rgba(143,164,187,0.42)';
+      ctx.fillRect(-30,-cardH/2-15,60,18);
+      ctx.restore();
+    });
+    y+=cardH+52;
+  }else{
+    y+=12;
+  }
+
+  ctx.fillStyle='#8fa4bb';
+  ctx.font=`800 18px ${fontFam}`;
+  ctx.textAlign='left';
+  ctx.fillText('CHAPTER',padX,y);
+  ctx.textAlign='right';
+  ctx.fillText('MEMORIES',W-padX,y);
+  y+=16;
+  drawDashed(y);
+  y+=42;
+
+  ctx.textAlign='left';
+  ctx.fillStyle='#9eafc3';
+  ctx.font=`800 20px ${fontFam}`;
+  ctx.fillText('01 ',padX,y);
+  ctx.fillStyle='#5b6e82';
+  ctx.font=`800 24px ${fontFam}`;
+  ctx.fillText('FOOTPRINTS',padX+34,y);
+  ctx.textAlign='right';
+  ctx.fillStyle='#5c7490';
+  ctx.font=`800 26px ${fontFam}`;
+  ctx.fillText(`${(t.days||[]).length} Days · ${totalPlans} Spots`,W-padX,y);
+  y+=24;
+  drawDashed(y);
+  y+=42;
+
+  ctx.textAlign='left';
+  ctx.fillStyle='#9eafc3';
+  ctx.font=`800 20px ${fontFam}`;
+  ctx.fillText('02 ',padX,y);
+  ctx.fillStyle='#5b6e82';
+  ctx.font=`800 24px ${fontFam}`;
+  ctx.fillText('COMPANIONS',padX+34,y);
+  ctx.textAlign='right';
+  ctx.fillStyle='#5c7490';
+  ctx.font=`800 25px ${fontFam}`;
+  ctx.fillText(crewText.length>22?crewText.slice(0,22)+'…':crewText,W-padX,y);
+  y+=24;
+  drawDashed(y);
+  y+=48;
+
+  ctx.textAlign='left';
+  ctx.fillStyle='#4f6073';
+  ctx.font=`800 24px ${fontFam}`;
+  ctx.fillText('SHARED MOMENTS',padX,y);
+  ctx.textAlign='right';
+  ctx.font=`800 30px ${fontFam}`;
+  ctx.fillText(`${t.currency||'TWD'} ${totalSpent.toLocaleString()}`,W-padX,y);
+  y+=24;
+  drawDashed(y);
+  y+=32;
+
+  ctx.textAlign='left';
+  ctx.fillStyle='#8c9baa';
+  ctx.font=`600 18px ${fontFam}`;
+  ctx.fillText(t.start?t.start.replace(/-/g,'.'):'KEEPSAKE',padX,y);
+  ctx.textAlign='right';
+  ctx.fillText(`#${(t.id||'TRIP').toUpperCase()}`,W-padX,y);
+  y+=24;
+
+  const bars=[3,2,5,2,3,6,2,3,4,2,5,3,2,4,6,2,3,5,2,3,4,2,6,3,2,4,3,5,2,3,4,2,5,3,2,4,6,2,3];
+  const barTotalW=bars.reduce((a,b)=>a+b*3+4,0);
+  let bx=(W-barTotalW)/2;
+  ctx.fillStyle='#5c7490';
+  bars.forEach((bw,idx)=>{
+    if(idx%2===0) ctx.fillRect(bx,y,bw*3,52);
+    bx+=bw*3+4;
+  });
+  y+=74;
+
+  ctx.textAlign='center';
+  ctx.fillStyle='#8fa4bb';
+  ctx.font=`700 18px ${fontFam}`;
+  ctx.fillText('SOME MOMENTS STAY FOREVER ✿',W/2,y);
+
+  const toothW=24, toothH=14;
+  ctx.fillStyle='#fffdf8';
+  for(let tx=0;tx<W;tx+=toothW){
+    ctx.beginPath();
+    ctx.moveTo(tx,H-toothH);
+    ctx.lineTo(tx+toothW/2,H);
+    ctx.lineTo(tx+toothW,H-toothH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  return c.toDataURL('image/png');
 }
 async function prepareLongPressReceipt(){
   const paper=$('receiptPaper');
   if(!paper) return;
   const url=await renderReceiptDataUrl();
   if(!url || !$('receiptPaper')) return;
+  const oldImg=paper.querySelector('.rcp-longpress-img');
+  if(oldImg) oldImg.remove();
   const img=document.createElement('img');
   img.src=url;
   img.alt='旅程總覽收據';
@@ -489,6 +701,7 @@ function reprintReceipt(){
   const oldImg=el.querySelector('.rcp-longpress-img');
   if(oldImg) oldImg.remove();
   el.style.animation='none';
+  el.style.transform='';
   el.offsetHeight;
   el.style.animation='receiptPrint 2.4s steps(48,end) forwards';
   setTimeout(prepareLongPressReceipt,2500);
@@ -498,7 +711,7 @@ function applyMistBlueTone(file,cb){
   reader.onload=e=>{
     const img=new Image();
     img.onload=()=>{
-      const maxW=720;
+      const maxW=640;
       const scale=Math.min(1,maxW/img.width);
       const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
       const c=document.createElement('canvas');
@@ -518,24 +731,47 @@ function applyMistBlueTone(file,cb){
         d[i+2]=Math.max(0,Math.min(255,nb));
       }
       ctx.putImageData(imgData,0,0);
-      cb(c.toDataURL('image/jpeg',0.85));
+      cb(c.toDataURL('image/jpeg',0.82));
     };
     img.src=e.target.result;
   };
   reader.readAsDataURL(file);
 }
 function uploadMvpPhoto(e){
-  const file=e.target.files&&e.target.files[0];
-  if(!file) return;
-  applyMistBlueTone(file,data=>{
-    const t=activeTrip();
-    t.mvpPhoto=data;
-    persist();
-    renderPanel();
+  const files=Array.from(e.target.files||[]);
+  if(!files.length) return;
+  const t=activeTrip();
+  const current=getMvpPhotos(t);
+  const remain=Math.max(0,3-current.length);
+  const toProcess=files.slice(0,remain||3);
+  let done=0;
+  const results=[];
+  toProcess.forEach((f,i)=>{
+    applyMistBlueTone(f,data=>{
+      results[i]=data;
+      done++;
+      if(done===toProcess.length){
+        const base=remain>0?current:[];
+        t.mvpPhotos=[...base,...results.filter(Boolean)].slice(0,3);
+        t.mvpPhoto='';
+        persist();
+        renderPanel();
+      }
+    });
   });
+}
+function removeMvpPhotoAt(idx){
+  const t=activeTrip();
+  const list=getMvpPhotos(t);
+  list.splice(idx,1);
+  t.mvpPhotos=list;
+  t.mvpPhoto='';
+  persist();
+  renderPanel();
 }
 function clearMvpPhoto(){
   const t=activeTrip();
+  t.mvpPhotos=[];
   t.mvpPhoto='';
   persist();
   renderPanel();
@@ -565,15 +801,11 @@ async function shareOrSaveReceipt(url,fileName){
     a.remove();
     setTimeout(()=>URL.revokeObjectURL(blobUrl),3000);
   }catch(e){
-    if(e && e.name!=='AbortError') alert('請直接長按上方圖片選擇「儲存影像」即可存入相簿！');
+    if(e && e.name!=='AbortError') alert('請直接長按上方圖片選擇「儲存到照片」即可存入相簿！');
   }
 }
 async function saveReceiptImage(){
   const url=await renderReceiptDataUrl();
-  if(!url){
-    alert('圖片產生失敗，請確認網路連線後重新整理再試！');
-    return;
-  }
   prepareLongPressReceipt();
   const t=activeTrip();
   const fileName=`${(t.name||'receipt').replace(/[\\/:*?"<>|]/g,'_')}.png`;
@@ -585,7 +817,7 @@ async function saveReceiptImage(){
       <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
         <button type="button" class="primary" onclick="shareOrSaveReceipt(window._lastReceiptUrl,window._lastReceiptName)">📤 儲存影像 / 分享</button>
       </div>
-      <div style="margin-top:8px;font-size:11.5px;color:#8c9baa">點上方按鈕選「儲存影像」，或直接長按圖片儲存</div>
+      <div style="margin-top:8px;font-size:11.5px;color:#8c9baa">點上方按鈕選「儲存影像」，或直接長按圖片「儲存到照片」</div>
     </div>
   `);
 }
