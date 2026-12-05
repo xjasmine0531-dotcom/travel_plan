@@ -116,17 +116,110 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
   65%{opacity:1}
   100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.05) rotate(var(--rot));opacity:0}
 }
-/* 📓 輕量日系 5mm 方眼手帳紙底 + 選中分頁微立體壓邊 */
+/* 🎨 日系立體手帳風整合包：A實體按鍵 + B手帳標籤標題 + C紙膠帶拼貼卡片 */
+
+/* 1. 方眼筆記本底紋（輕柔不搶眼） */
 body{
+  background-color:#f4f7f8 !important;
   background-image:
-    linear-gradient(to right, rgba(143,164,187,.11) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(143,164,187,.11) 1px, transparent 1px) !important;
+    linear-gradient(to right, rgba(143,164,187,.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(143,164,187,.12) 1px, transparent 1px) !important;
   background-size:22px 22px !important;
   background-attachment:fixed !important;
 }
-.tab.active,.pill.active{
-  box-shadow:inset 0 -2.5px 0 #8fa4bb, 0 4px 10px rgba(113,132,154,.14) !important;
+
+/* 2. 方向 A：實體軟糖按鍵與按壓回彈手感 */
+button, .btn, .softbtn, .primary, .pill, .tab, .chip{
+  border-bottom-width:3px !important;
+  transition:transform .12s cubic-bezier(.34,1.56,.64,1), box-shadow .12s ease !important;
+}
+button:active, .btn:active, .softbtn:active, .primary:active, .pill:active, .tab:active{
+  transform:translateY(2px) !important;
+  border-bottom-width:1.5px !important;
+}
+.primary{
+  background:linear-gradient(180deg, #98adc4 0%, #839ab3 100%) !important;
+  border-color:#6b829c !important;
+  box-shadow:0 4px 10px rgba(107,130,156,.22) !important;
+}
+.softbtn, .pill, .tab{
+  background:#fffdf9 !important;
+  border-color:#d4dfe8 !important;
+  box-shadow:0 2px 6px rgba(113,132,154,.08) !important;
+}
+.tab.active, .pill.active{
+  background:#fffcf4 !important;
+  border-color:#cf8f94 !important;
+  color:#526b7a !important;
+  box-shadow:0 4px 10px rgba(207,143,148,.18) !important;
   transform:translateY(-1px);
+}
+
+/* 3. 方向 B：頂部手帳封面招牌標籤（讓頁面有明確視覺重心） */
+header, .topbar, .app-header, .hero{
+  background:rgba(255,252,244,.92) !important;
+  backdrop-filter:blur(8px);
+  border-bottom:2px dashed #c7d9d1 !important;
+  box-shadow:0 4px 16px rgba(126,148,142,.1) !important;
+}
+h1{
+  display:inline-block;
+  background:#fffcf4;
+  padding:4px 14px;
+  border-radius:12px;
+  border:1.5px solid #dce6e0;
+  border-bottom:3px solid #c7d9d1;
+  box-shadow:0 3px 8px rgba(126,148,142,.1);
+}
+
+/* 4. 方向 C：手帳拼貼卡片（立體紙張厚邊 + 頂部斜貼三色半透明紙膠帶） */
+.card, .box, .panel, .split-box, .day-card, .item-card{
+  position:relative;
+  background:#fffdf9 !important;
+  border:1.5px solid #dce6e0 !important;
+  border-bottom:3.5px solid #cfdbe3 !important;
+  border-radius:18px !important;
+  box-shadow:0 6px 16px rgba(113,132,154,.09) !important;
+}
+/* 排除小票機外框本身，只給內容卡片貼上可愛的半透明紙膠帶 */
+.card:not(.printer-wrap)::before,
+.split-box::before,
+.day-card::before{
+  content:'';
+  position:absolute;
+  top:-7px;
+  right:22px;
+  width:42px;
+  height:13px;
+  background:rgba(224,173,178,.46);
+  border-left:1px dashed rgba(255,255,255,.65);
+  border-right:1px dashed rgba(255,255,255,.65);
+  transform:rotate(3deg);
+  pointer-events:none;
+  z-index:2;
+}
+/* 偶數張卡片自動換成鼠尾草綠紙膠帶，錯落更自然 */
+.card:nth-of-type(even):not(.printer-wrap)::before,
+.day-card:nth-of-type(even)::before{
+  background:rgba(154,187,172,.48);
+  right:auto;
+  left:24px;
+  transform:rotate(-2.5deg);
+}
+/* 第三的倍數張換成奶油杏黃紙膠帶 */
+.card:nth-of-type(3n):not(.printer-wrap)::before,
+.day-card:nth-of-type(3n)::before{
+  background:rgba(224,204,152,.5);
+  right:36px;
+  transform:rotate(1.8deg);
+}
+
+/* 5. 列表項目與分帳列加上手帳票根虛線與微懸浮感 */
+.settle-row, .item-row, .expense-row{
+  border:1.5px dashed #d5e0e6 !important;
+  border-bottom:2.5px solid #d5e0e6 !important;
+  background:#ffffff !important;
+  border-radius:14px !important;
 }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
