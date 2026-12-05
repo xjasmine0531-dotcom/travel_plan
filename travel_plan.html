@@ -116,7 +116,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
   65%{opacity:1}
   100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.05) rotate(var(--rot));opacity:0}
 }
-/* 🎨 清爽日系手帳風（柔霧櫻花粉框線版，不動收據） */
+/* 🎨 清爽日系手帳風（極淡細粉框線 + 頂部清透霧藍無格紋） */
 body{
   background-color:#f4f7f8 !important;
   background-image:
@@ -126,26 +126,27 @@ body{
   background-attachment:fixed !important;
 }
 
+/* 頂部「旅記」區塊：與底下一致的淡霧藍底色、無格紋 */
 header, .topbar, .app-header, .hero{
-  background:rgba(255,252,244,.92) !important;
-  backdrop-filter:blur(8px);
-  border-bottom:1.5px dashed #e5c6cb !important;
-  box-shadow:0 4px 16px rgba(207,143,148,.08) !important;
+  background-color:#f4f7f8 !important;
+  background-image:none !important;
+  border-bottom:1px solid #f0dcdf !important;
+  box-shadow:none !important;
 }
 
 .tab.active, .pill.active{
-  background:#fffcf4 !important;
-  border-color:#cf8f94 !important;
+  background:#fffdfd !important;
+  border-color:#eccfd4 !important;
   color:#526b7a !important;
-  box-shadow:0 3px 10px rgba(207,143,148,.16) !important;
+  box-shadow:0 2px 8px rgba(207,143,148,.1) !important;
 }
 
-/* 網頁卡片：柔霧櫻花粉薄邊框＋柔和微陰影 */
+/* 網頁卡片：1px 極細很淡的柔霧櫻花粉框線 */
 .card, .box, .panel, .split-box, .day-card, .item-card{
-  background:#fffdf9 !important;
-  border:1.5px solid #ebd0d4 !important;
+  background:#ffffff !important;
+  border:1px solid #f2dfe2 !important;
   border-radius:18px !important;
-  box-shadow:0 6px 18px rgba(207,143,148,.09) !important;
+  box-shadow:0 4px 14px rgba(143,164,187,.06) !important;
 }
 .card:not(.printer-wrap)::before,
 .split-box::before,
@@ -153,7 +154,7 @@ header, .topbar, .app-header, .hero{
   display:none !important;
 }
 .settle-row, .item-row, .expense-row{
-  border:1.5px dashed #e7c9ce !important;
+  border:1px dashed #eed7db !important;
   background:#ffffff !important;
   border-radius:14px !important;
 }
@@ -165,7 +166,7 @@ header, .topbar, .app-header, .hero{
 <header><div class="logo" onclick="goHome()" title="回到我的旅程"><span><img src="1tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-right:6px"></span> 旅記 <img src="2tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-left:6px"></div><div class="topnav"><button class="active" id="navHome" onclick="goHome()">我的旅程</button><button onclick="exportData()">匯出備份</button><button onclick="document.getElementById('importFile').click()">匯入</button><button onclick="googleLogin()">Google 登入／同步</button><span id="syncStatus" class="sync-status"></span></div></header>
 <main>
 <section id="home">
-<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button><button id="btnMemoryTrips" class="softbtn" onclick="openMemoryModal(1,'')" style="border-color:#ebd0d4">🕰️ 回憶旅程</button></div> <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button><button id="btnMemoryTrips" class="softbtn" onclick="openMemoryModal(1,'')" style="border-color:#f2dfe2">🕰️ 回憶旅程</button></div> <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
  <div class="footer-note">🌿 尚未登入時資料儲存在目前裝置；登入 Google 並完成 Firebase 設定後即可同步雲端。建議仍定期匯出備份。</div>
  <div class="footer-note" style="margin-top:8px;padding-top:10px;border-top:1px dashed #dce3ec;color:#91a8c0;letter-spacing:.5px">© 2026 旅記 · Designed by Jasmine🌷</div>
 </section>
