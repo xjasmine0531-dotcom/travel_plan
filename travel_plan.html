@@ -101,50 +101,20 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 @media(max-width:560px){.plan-card{padding:12px}.day-nav button{font-size:12px}.time-pair{grid-template-columns:1fr}}
 @media(max-width:760px){header{padding:10px 15px;height:auto;min-height:68px;align-items:flex-start;gap:12px;flex-wrap:wrap}.topnav{gap:10px;flex-wrap:wrap}.topnav button{padding:8px;font-size:12px}.cards{grid-template-columns:1fr 1fr}.trip-layout{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;gap:4px}.side button{white-space:nowrap;width:auto}.trip-head{padding:16px}.formgrid{grid-template-columns:1fr}.hero h1{font-size:24px}}
 @media(max-width:470px){.cards{grid-template-columns:1fr}.logo{font-size:18px}.topnav{width:100%;gap:9px}.topnav button{font-size:11px;padding:8px 10px}.panel{padding:15px}.item{padding:12px 9px}.trip-head{align-items:flex-start;gap:14px;flex-direction:column}.trip-head>div:last-child{gap:14px}.trip-head h1{font-size:20px}.day-nav{gap:6px}.day-nav button{padding:8px 10px}.day-tabs{margin-left:-3px;margin-right:-3px}.day-tab{min-width:92px;padding:10px 13px}.day-swipe-hint{font-size:11px}}
-/* ☁️ 雲朵造型彈出對話框 + ✨ 點擊閃閃爆開粒子 */
-.modal{
-  background-color:#fffcf4 !important;
-  border:3.5px solid #e7d8a8 !important;
-  box-shadow:0 0 0 4px #fffdf8, 0 18px 40px rgba(82,107,122,.28) !important;
-  border-radius:34px !important;
-  position:relative !important;
-  overflow:visible !important;
-}
-.modal::before,.modal::after{
-  content:'';
-  position:absolute;
-  left:12px;right:12px;
-  height:18px;
-  pointer-events:none;
-  z-index:1;
-}
-.modal::before{
-  top:-13px;
-  background:
-    radial-gradient(circle at 50% 100%, #fffcf4 11px, #e7d8a8 11.5px, #e7d8a8 14.5px, transparent 15px);
-  background-size:34px 18px;
-  background-repeat:repeat-x;
-}
-.modal::after{
-  bottom:-13px;
-  background:
-    radial-gradient(circle at 50% 0%, #fffcf4 11px, #e7d8a8 11.5px, #e7d8a8 14.5px, transparent 15px);
-  background-size:34px 18px;
-  background-repeat:repeat-x;
-}
+/* ✨ 點擊閃閃星星粒子 */
 .sparkle-burst{
   position:fixed;
   pointer-events:none;
   z-index:99999;
-  font-weight:800;
+  line-height:1;
   user-select:none;
   will-change:transform,opacity;
-  animation:sparklePop .72s cubic-bezier(.16,.84,.44,1) forwards;
+  animation:sparklePop .68s cubic-bezier(.16,.84,.44,1) forwards;
 }
 @keyframes sparklePop{
-  0%{transform:translate(-50%,-50%) scale(.35) rotate(0deg);opacity:1}
+  0%{transform:translate(-50%,-50%) scale(.3) rotate(0deg);opacity:1}
   65%{opacity:1}
-  100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.15) rotate(var(--rot));opacity:0}
+  100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.05) rotate(var(--rot));opacity:0}
 }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
@@ -1668,31 +1638,32 @@ initFirebase();
   pikmin.className = 'lying-pikmin';
   pikmin.src = 'pppk.gif';
   document.body.appendChild(pikmin);
-  /* ✨ 點擊按鈕／畫面閃閃爆開特效 */
+  /* ✨ 點擊按鈕／畫面閃閃星星特效 */
   function spawnSparkles(x, y, count){
-    const shapes=['✿','✦','❀','⋆','✚'];
-    const colors=['#f3b8be','#b5dec8','#f7e39c','#b4cde2','#e7c6e8'];
+    const stars=['★','☆'];
+    const colors=['#f3b8be','#b5dec8','#f5dc8c','#b4cde2','#dfd0ec'];
+    const sizes=[9,12,15,18];
     for(let i=0;i<count;i++){
       const el=document.createElement('span');
       el.className='sparkle-burst';
-      el.textContent=shapes[i%shapes.length];
-      const angle=(Math.PI*2/count)*i + (Math.random()-.5)*.45;
-      const dist=26+Math.random()*54;
+      el.textContent=stars[i%2];
+      const angle=(Math.PI*2/count)*i + (Math.random()-.5)*.6;
+      const dist=18+Math.random()*34;
       el.style.left=x+'px';
       el.style.top=y+'px';
       el.style.color=colors[Math.floor(Math.random()*colors.length)];
-      el.style.fontSize=(11+Math.random()*9)+'px';
+      el.style.fontSize=sizes[Math.floor(Math.random()*sizes.length)]+'px';
       el.style.setProperty('--tx',Math.round(Math.cos(angle)*dist)+'px');
       el.style.setProperty('--ty',Math.round(Math.sin(angle)*dist)+'px');
-      el.style.setProperty('--rot',Math.round((Math.random()-.5)*220)+'deg');
-      el.style.animationDelay=(Math.random()*.06)+'s';
+      el.style.setProperty('--rot',Math.round((Math.random()-.5)*160)+'deg');
+      el.style.animationDelay=(Math.random()*.05)+'s';
       document.body.appendChild(el);
-      setTimeout(()=>el.remove(),780);
+      setTimeout(()=>el.remove(),740);
     }
   }
   document.addEventListener('pointerdown',function(e){
     const isBtn=e.target.closest('button,.btn,.softbtn,.primary,.pill,.tab,.chip');
-    spawnSparkles(e.clientX,e.clientY,isBtn?20:10);
+    spawnSparkles(e.clientX,e.clientY,isBtn?8:4);
   },{passive:true});
 })();
 </script>
