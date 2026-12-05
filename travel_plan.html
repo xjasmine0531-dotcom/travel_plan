@@ -116,7 +116,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
   65%{opacity:1}
   100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.05) rotate(var(--rot));opacity:0}
 }
-/* 🎨 清爽日系手帳風（僅影響網頁卡片，不動收據） */
+/* 🎨 清爽日系手帳風（柔霧櫻花粉框線版，不動收據） */
 body{
   background-color:#f4f7f8 !important;
   background-image:
@@ -129,23 +129,23 @@ body{
 header, .topbar, .app-header, .hero{
   background:rgba(255,252,244,.92) !important;
   backdrop-filter:blur(8px);
-  border-bottom:1.5px dashed #c7d9d1 !important;
-  box-shadow:0 4px 16px rgba(126,148,142,.07) !important;
+  border-bottom:1.5px dashed #e5c6cb !important;
+  box-shadow:0 4px 16px rgba(207,143,148,.08) !important;
 }
 
 .tab.active, .pill.active{
   background:#fffcf4 !important;
   border-color:#cf8f94 !important;
   color:#526b7a !important;
-  box-shadow:0 3px 10px rgba(207,143,148,.14) !important;
+  box-shadow:0 3px 10px rgba(207,143,148,.16) !important;
 }
 
-/* 網頁卡片：乾淨薄邊框＋柔和微陰影，無紙膠帶、無厚邊 */
+/* 網頁卡片：柔霧櫻花粉薄邊框＋柔和微陰影 */
 .card, .box, .panel, .split-box, .day-card, .item-card{
   background:#fffdf9 !important;
-  border:1.5px solid #dce6e0 !important;
+  border:1.5px solid #ebd0d4 !important;
   border-radius:18px !important;
-  box-shadow:0 6px 18px rgba(113,132,154,.07) !important;
+  box-shadow:0 6px 18px rgba(207,143,148,.09) !important;
 }
 .card:not(.printer-wrap)::before,
 .split-box::before,
@@ -153,7 +153,7 @@ header, .topbar, .app-header, .hero{
   display:none !important;
 }
 .settle-row, .item-row, .expense-row{
-  border:1.5px dashed #d5e0e6 !important;
+  border:1.5px dashed #e7c9ce !important;
   background:#ffffff !important;
   border-radius:14px !important;
 }
@@ -165,8 +165,7 @@ header, .topbar, .app-header, .hero{
 <header><div class="logo" onclick="goHome()" title="回到我的旅程"><span><img src="1tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-right:6px"></span> 旅記 <img src="2tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-left:6px"></div><div class="topnav"><button class="active" id="navHome" onclick="goHome()">我的旅程</button><button onclick="exportData()">匯出備份</button><button onclick="document.getElementById('importFile').click()">匯入</button><button onclick="googleLogin()">Google 登入／同步</button><span id="syncStatus" class="sync-status"></span></div></header>
 <main>
 <section id="home">
-<div style="display:flex;gap:8px;align-items:center;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button></div>
- <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button><button id="btnMemoryTrips" class="softbtn" onclick="openMemoryModal(1,'')" style="border-color:#ebd0d4">🕰️ 回憶旅程</button></div> <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
  <div class="footer-note">🌿 尚未登入時資料儲存在目前裝置；登入 Google 並完成 Firebase 設定後即可同步雲端。建議仍定期匯出備份。</div>
  <div class="footer-note" style="margin-top:8px;padding-top:10px;border-top:1px dashed #dce3ec;color:#91a8c0;letter-spacing:.5px">© 2026 旅記 · Designed by Jasmine🌷</div>
 </section>
@@ -1706,6 +1705,98 @@ initFirebase();
     const isBtn=e.target.closest('button,.btn,.softbtn,.primary,.pill,.tab,.chip');
     spawnSparkles(e.clientX,e.clientY,isBtn?8:4);
   },{passive:true});
+  /* 🕰️ 回憶旅程（自動收納已過期旅程 + 時間搜尋 + 5個一頁） */
+  (function initMemoryTrips(){
+    function getTodayStr(){
+      const d=new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function isPastTrip(t){
+      const end=t.end||t.start||'';
+      return !!(end && end < getTodayStr());
+    }
+    function filterHomeCards(){
+      if(typeof state==='undefined' || !Array.isArray(state.trips)) return;
+      const addBtn=Array.from(document.querySelectorAll('button')).find(b=>b.textContent && b.textContent.includes('新增旅程'));
+      if(!addBtn) return;
+
+      const pastTrips=state.trips.filter(isPastTrip);
+      let memBtn=document.getElementById('btnMemoryTrips');
+      if(!memBtn){
+        memBtn=document.createElement('button');
+        memBtn.id='btnMemoryTrips';
+        memBtn.type='button';
+        memBtn.className='softbtn';
+        memBtn.style.marginLeft='8px';
+        memBtn.style.borderColor='#ebd0d4';
+        memBtn.onclick=()=>openMemoryModal(1,'');
+        addBtn.insertAdjacentElement('afterend',memBtn);
+      }
+      memBtn.textContent=`🕰️ 回憶旅程${pastTrips.length?` (${pastTrips.length})`:''}`;
+
+      // 隱藏首頁列表中已過期的旅程卡片（保留未過期與未設日期的旅程）
+      const pastIds=new Set(pastTrips.map(t=>t.id));
+      if(!pastIds.size) return;
+      document.querySelectorAll('.card').forEach(card=>{
+        if(card.closest('.modal')) return;
+        const txt=card.textContent||'';
+        const matched=pastTrips.find(t=>t.name && txt.includes(t.name) && (t.start?txt.includes(t.start):true));
+        if(matched) card.style.display='none';
+      });
+    }
+
+    window.openMemoryModal=function(page=1, query=''){
+      const q=(query||'').trim();
+      const allPast=(state.trips||[])
+        .filter(isPastTrip)
+        .sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''));
+
+      const filtered=q
+        ? allPast.filter(t=>(t.start||'').includes(q) || (t.end||'').includes(q) || (t.name||'').includes(q) || (t.place||'').includes(q))
+        : allPast;
+
+      const pageSize=5;
+      const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+      const curPage=Math.min(Math.max(1,page),totalPages);
+      const slice=filtered.slice((curPage-1)*pageSize, curPage*pageSize);
+
+      const listHtml=slice.length
+        ? slice.map(t=>`
+            <div class="card" style="padding:14px 16px;margin-bottom:10px;cursor:pointer;border:1.5px solid #ebd0d4 !important" onclick="closeModal();openTrip('${t.id}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div>
+                  <div style="font-size:16px;font-weight:800;color:#526b7a">${esc(t.icon||'🌸')} ${esc(t.name||'未命名旅程')}</div>
+                  <div style="font-size:12px;color:#829991;margin-top:3px">${esc(t.place||'')} ${t.place?'· ':''}${esc(t.start||'')} ~ ${esc(t.end||t.start||'')}</div>
+                </div>
+                <span style="font-size:12px;color:#cf8f94;font-weight:700">打開回憶 ↗</span>
+              </div>
+            </div>`).join('')
+        : `<div style="text-align:center;padding:28px 12px;color:#829991;font-size:13px">${q?'找不到符合該時間的回憶旅程':'目前還沒有已過期的回憶旅程喔 🌸'}</div>`;
+
+      const pagerHtml=filtered.length>pageSize
+        ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px">
+            <button type="button" class="softbtn" ${curPage<=1?'disabled':''} onclick="openMemoryModal(${curPage-1}, document.getElementById('memDateSearch').value)">‹ 上一頁</button>
+            <span style="font-size:12px;color:#566b80;font-weight:700">第 ${curPage} / ${totalPages} 頁</span>
+            <button type="button" class="softbtn" ${curPage>=totalPages?'disabled':''} onclick="openMemoryModal(${curPage+1}, document.getElementById('memDateSearch').value)">下一頁 ›</button>
+          </div>`
+        : '';
+
+      showModal('🕰️ 回憶旅程',`
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+          <input id="memDateSearch" type="month" value="${esc(q.length===7?q:'')}" onchange="openMemoryModal(1,this.value)" style="flex:1;border:1.5px solid #ebd0d4;border-radius:12px;padding:8px 10px;background:#fffdf9;color:#526b7a">
+          <input type="text" placeholder="或輸入年份/日期 如 2026-11" value="${esc(q)}" oninput="openMemoryModal(1,this.value)" style="flex:1.2;border:1.5px solid #ebd0d4;border-radius:12px;padding:8px 10px;background:#fffdf9;color:#526b7a">
+          ${q?`<button type="button" class="softbtn" onclick="openMemoryModal(1,'')">清除</button>`:''}
+        </div>
+        <div style="font-size:11.5px;color:#829991;margin-bottom:10px">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</div>
+        <div>${listHtml}</div>
+        ${pagerHtml}
+      `);
+    };
+
+    const obs=new MutationObserver(()=>filterHomeCards());
+    obs.observe(document.body,{childList:true,subtree:true});
+    setTimeout(filterHomeCards,200);
+  })();
 })();
 </script>
 </body></html>
