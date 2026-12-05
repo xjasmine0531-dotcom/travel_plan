@@ -40,40 +40,49 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 .printer-slot-inner{width:100%;height:4px;background:#2b3642;border-radius:99px}
 .receipt-viewport{overflow:hidden;padding:0 16px 24px;margin-top:-7px}
 .receipt-paper{
-  background-color:#fffdf8;
+  background-color:#fffcf4;
   background-image:
-    radial-gradient(rgba(143,164,187,.09) 1px, transparent 0),
-    radial-gradient(rgba(143,164,187,.06) 1px, transparent 0);
-  background-size:18px 18px;
-  background-position:0 0, 9px 9px;
-  color:#4f6073;
+    radial-gradient(rgba(154,187,172,.28) 2.4px, transparent 2.6px),
+    radial-gradient(rgba(224,173,178,.26) 2.4px, transparent 2.6px);
+  background-size:28px 28px;
+  background-position:0 0, 14px 14px;
+  color:#566b80;
   padding:26px 22px 22px;
-  box-shadow:0 12px 28px rgba(113,132,154,.14);
-  border:1px solid #e4ebf2;
+  box-shadow:0 12px 28px rgba(126,148,142,.15);
+  border:1px solid #dce6e0;
   border-bottom:none;
   position:relative;
   transform-origin:top center;
   animation:receiptPrint 2.4s steps(48,end) forwards;
 }
-.receipt-paper::after{content:'';position:absolute;left:-1px;right:-1px;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fffdf8 5px),linear-gradient(45deg,transparent 5px,#fffdf8 5px);background-size:12px 10px;background-repeat:repeat-x}
+.receipt-paper::after{content:'';position:absolute;left:-1px;right:-1px;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 5px,#fffcf4 5px),linear-gradient(45deg,transparent 5px,#fffcf4 5px);background-size:12px 10px;background-repeat:repeat-x}
 .rcp-longpress-img{position:absolute;inset:0;width:100%;height:100%;opacity:.02;z-index:3;-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important;pointer-events:auto !important}
-.rcp-mvp-box{z-index:4}
 @keyframes receiptPrint{
   0%{transform:translateY(-94%);opacity:.35}
   100%{transform:translateY(0);opacity:1}
 }
-.rcp-title{text-align:center;font-weight:800;font-size:23px;line-height:1.25;letter-spacing:1.2px;color:#5c7490;margin-bottom:4px;word-break:break-word}
-.rcp-sub{text-align:center;font-size:11px;color:#8c9baa;letter-spacing:1px;margin-bottom:14px}
+.rcp-title{text-align:center;font-weight:800;font-size:23px;line-height:1.25;letter-spacing:1.2px;color:#526b7a;margin-bottom:4px;word-break:break-word}
+.rcp-sub{text-align:center;font-size:11px;color:#829991;letter-spacing:1px;margin-bottom:14px}
 .rcp-mvp-row{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px auto 18px;position:relative;z-index:4;padding:0 4px}
 .rcp-mvp-card{position:relative;flex:1;max-width:118px;min-width:74px;transition:transform .2s}
 .rcp-mvp-card.tilt-0{transform:rotate(-2.8deg) translateY(1px)}
 .rcp-mvp-card.tilt-1{transform:rotate(2.2deg) translateY(-2px)}
 .rcp-mvp-card.tilt-2{transform:rotate(-2.4deg) translateY(1px)}
-.rcp-mvp-card::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(2deg);width:32px;height:10px;background:rgba(143,164,187,.4);border-left:1px dashed rgba(255,255,255,.5);border-right:1px dashed rgba(255,255,255,.5);z-index:2;pointer-events:none}
-.rcp-mvp{position:relative;border-radius:5px;overflow:hidden;border:3.5px solid #fff;outline:1px solid #dce4ee;background:#f4f7fa;aspect-ratio:1/1.08;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(113,132,154,.15)}
-.rcp-mvp img{width:100%;height:100%;object-fit:cover;display:block;opacity:.94}
-.rcp-mvp-del{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:99px;background:rgba(79,96,115,.72);color:#fff;font-size:10px;line-height:16px;text-align:center;border:none;cursor:pointer;z-index:5;padding:0}
-.rcp-mvp-add{flex:0 0 68px;height:74px;border-radius:6px;border:1.5px dashed #cbd6e2;background:#f7faff;color:#8fa4bb;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transform:rotate(1.5deg)}
+.rcp-mvp-card::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(2deg);width:32px;height:10px;background:rgba(224,173,178,.48);border-left:1px dashed rgba(255,255,255,.6);border-right:1px dashed rgba(255,255,255,.6);z-index:2;pointer-events:none}
+.rcp-mvp-card.tilt-1::before{background:rgba(154,187,172,.5);transform:translateX(-50%) rotate(-2deg)}
+.rcp-mvp-card.tilt-2::before{background:rgba(224,204,152,.52);transform:translateX(-50%) rotate(1.5deg)}
+.rcp-mvp{position:relative;border-radius:5px;overflow:hidden;border:3.5px solid #fff;outline:1px solid #dce6e0;background:#f7faf8;aspect-ratio:1/1.08;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(126,148,142,.15)}
+.rcp-mvp img{width:100%;height:100%;object-fit:cover;display:block;opacity:.95}
+.rcp-mvp-del{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:99px;background:rgba(82,107,122,.72);color:#fff;font-size:10px;line-height:16px;text-align:center;border:none;cursor:pointer;z-index:5;padding:0}
+.rcp-mvp-add{flex:0 0 68px;height:74px;border-radius:6px;border:1.5px dashed #c5d8cf;background:#f8fbf9;color:#7fa393;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transform:rotate(1.5deg)}
+.rcp-hr{border:0;border-top:2px dotted #c7d9d1;margin:12px 0}
+.rcp-cols{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#7fa393;letter-spacing:.8px}
+.rcp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:11px 0}
+.rcp-num{color:#cf8f94;font-weight:800;font-size:11px;margin-right:6px}
+.rcp-item-title{font-weight:800;font-size:13px;letter-spacing:.5px;color:#566b80}
+.rcp-val{font-weight:800;font-size:14px;color:#526b7a;text-align:right}
+.rcp-total{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;color:#4d6473;margin:12px 0}
+.rcp-barcode{height:34px;margin:14px auto 6px;width:78%;background:repeating-linear-gradient(90deg,#688782 0 2px,transparent 2px 5px,#688782 5px 9px,transparent 9px 11px,#688782 11px 12px,transparent 12px 16px);opacity:.78}
 .rcp-hr{border:0;border-top:2px dotted #cbd6e2;margin:12px 0}
 .rcp-cols{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#8fa4bb;letter-spacing:.8px}
 .rcp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:11px 0}
@@ -410,7 +419,6 @@ function overviewPage(p,t){
   const dateText=formatReceiptDate(t.start,t.end);
   const subParts=[dateText,t.place||''].filter(Boolean);
 
-  // 防止重複跳針：同一趟旅程只播放一次列印動畫，除非按重新列印
   const shouldAnimate=(window._printedTripId!==t.id);
   window._printedTripId=t.id;
 
@@ -429,7 +437,7 @@ function overviewPage(p,t){
     : `<div class="rcp-mvp-row no-photo" id="rcpMvpBox">
         <div class="rcp-mvp-card tilt-0" style="max-width:148px">
           <div class="rcp-mvp" onclick="document.getElementById('mvp_file_input').click()">
-            <div style="text-align:center;padding:10px 6px;color:#8fa4bb;font-size:10.5px">📷 放 MVP 照片<br><small style="font-size:9px;opacity:.85">最多 3 張橫排</small></div>
+            <div style="text-align:center;padding:10px 6px;color:#7fa393;font-size:10.5px">📷 放 MVP 照片<br><small style="font-size:9px;opacity:.85">最多 3 張橫排</small></div>
           </div>
         </div>
       </div>`;
@@ -448,7 +456,7 @@ function overviewPage(p,t){
     </div>
     <div class="receipt-viewport">
       <div class="receipt-paper" id="receiptPaper" style="${shouldAnimate?'':'animation:none;transform:none'}">
-        <div style="text-align:center;font-size:9.5px;font-weight:800;color:#9eafc3;letter-spacing:1.8px;margin-bottom:4px">OUR TRIP KEEPSAKE</div>
+        <div style="text-align:center;font-size:9.5px;font-weight:800;color:#cf8f94;letter-spacing:1.8px;margin-bottom:4px">✿ OUR TRIP KEEPSAKE ✿</div>
         <div class="rcp-title">${esc(t.name||'My Travel Note')}</div>
         <div class="rcp-sub">${esc(subParts.join(' · ')||'MEMORIES ARCHIVE')}</div>
 
@@ -475,12 +483,12 @@ function overviewPage(p,t){
         </div>
         <hr class="rcp-hr">
 
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:#8c9baa;letter-spacing:.5px">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#829991;letter-spacing:.5px">
           <span>${esc(t.start?t.start.replace(/-/g,'.'):'KEEPSAKE')}</span>
           <span>#${esc(t.id.toUpperCase())}</span>
         </div>
         <div class="rcp-barcode"></div>
-        <div style="text-align:center;font-size:10px;color:#8fa4bb;letter-spacing:1.2px">SOME MOMENTS STAY FOREVER ✿</div>
+        <div style="text-align:center;font-size:10px;color:#cf8f94;font-weight:700;letter-spacing:1.2px">SOME MOMENTS STAY FOREVER ✿</div>
       </div>
     </div>
   </div>`;
@@ -496,7 +504,7 @@ async function renderReceiptDataUrl(){
   const subParts=[dateText,t.place||''].filter(Boolean);
   const subText=subParts.join(' · ')||'MEMORIES ARCHIVE';
 
-  const W=680, padX=44;
+  const W=680, padX=52;
   const c=document.createElement('canvas');
   const ctx=c.getContext('2d');
   const fontFam='-apple-system, BlinkMacSystemFont, "PingFang TC", "Hiragino Sans GB", "Microsoft JhengHei", sans-serif';
@@ -509,168 +517,174 @@ async function renderReceiptDataUrl(){
   })))).filter(Boolean);
 
   const count=loadedImgs.length;
-  const cardW=count===1?230:(count===2?210:176);
-  const cardH=Math.round(cardW*1.08);
+  const cardW=count===1?270:(count===2?230:176);
+  const cardH=Math.round(cardW*1.12);
 
-  let H=96+46+32;
-  if(count>0) H+=cardH+52;
-  H+=34+76+76+84+34+68+48;
+  let H=120+56+44;
+  if(count>0) H+=cardH+72;
+  H+=46+104+104+114+48+94+76;
 
   c.width=W; c.height=H;
 
-  ctx.fillStyle='#fffdf8';
-  ctx.fillRect(0,0,W,H-14);
+  // 1. 溫潤奶油白底
+  ctx.fillStyle='#fffcf4';
+  ctx.fillRect(0,0,W,H-16);
 
-  ctx.fillStyle='rgba(143,164,187,0.08)';
-  for(let py=12;py<H-20;py+=18){
-    for(let px=12;px<W-12;px+=18){
+  // 2. 春日雙色波點（淡鼠尾草綠 + 柔霧櫻花粉交錯圓點）
+  for(let py=18;py<H-24;py+=42){
+    for(let px=20;px<W-16;px+=42){
+      ctx.fillStyle='rgba(154,187,172,0.28)';
       ctx.beginPath();
-      ctx.arc(px+((py/18)%2)*9,py,1.1,0,Math.PI*2);
+      ctx.arc(px,py,3.6,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.fillStyle='rgba(224,173,178,0.26)';
+      ctx.beginPath();
+      ctx.arc(px+21,py+21,3.6,0,Math.PI*2);
       ctx.fill();
     }
   }
 
   const drawDashed=(y)=>{
     ctx.save();
-    ctx.strokeStyle='#cbd6e2';
+    ctx.strokeStyle='#c7d9d1';
     ctx.lineWidth=3;
     ctx.setLineDash([4,6]);
     ctx.beginPath();ctx.moveTo(padX,y);ctx.lineTo(W-padX,y);ctx.stroke();
     ctx.restore();
   };
 
-  let y=46;
-  ctx.fillStyle='#9eafc3';
-  ctx.font=`800 16px ${fontFam}`;
+  let y=68;
+  ctx.fillStyle='#cf8f94';
+  ctx.font=`800 17px ${fontFam}`;
   ctx.textAlign='center';
-  ctx.fillText('OUR TRIP KEEPSAKE',W/2,y);
-  y+=42;
+  ctx.fillText('✿ OUR TRIP KEEPSAKE ✿',W/2,y);
+  y+=52;
 
-  ctx.fillStyle='#5c7490';
-  ctx.font=`800 42px ${fontFam}`;
+  ctx.fillStyle='#526b7a';
+  ctx.font=`800 46px ${fontFam}`;
   ctx.fillText(t.name||'My Travel Note',W/2,y);
-  y+=34;
+  y+=40;
 
-  ctx.fillStyle='#8c9baa';
-  ctx.font=`600 20px ${fontFam}`;
+  ctx.fillStyle='#829991';
+  ctx.font=`600 21px ${fontFam}`;
   ctx.fillText(subText,W/2,y);
-  y+=26;
+  y+=36;
 
-  // 橫排最多 3 張隨機微傾斜拍立得
+  // 橫排最多 3 張隨機微傾斜拍立得（搭配粉、綠、杏黃紙膠帶）
   if(count>0){
     const gap=18;
     const totalRowW=count*cardW+(count-1)*gap;
     const startX=(W-totalRowW)/2;
     const angles=[-2.8,2.2,-2.4];
-    const yOffsets=[2,-3,2];
+    const yOffsets=[2,-4,2];
+    const tapeColors=['rgba(224,173,178,0.52)','rgba(154,187,172,0.52)','rgba(224,204,152,0.54)'];
 
     loadedImgs.forEach((im,idx)=>{
       ctx.save();
       const cx=startX+idx*(cardW+gap)+cardW/2;
-      const cy=y+cardH/2+16+(yOffsets[idx]||0);
+      const cy=y+cardH/2+20+(yOffsets[idx]||0);
       ctx.translate(cx,cy);
       ctx.rotate((angles[idx]||0)*Math.PI/180);
 
-      ctx.shadowColor='rgba(113,132,154,0.16)';
-      ctx.shadowBlur=14;
-      ctx.shadowOffsetY=5;
+      ctx.shadowColor='rgba(126,148,142,0.16)';
+      ctx.shadowBlur=16;
+      ctx.shadowOffsetY=6;
       ctx.fillStyle='#ffffff';
-      ctx.fillRect(-cardW/2-7,-cardH/2-7,cardW+14,cardH+14);
+      ctx.fillRect(-cardW/2-8,-cardH/2-8,cardW+16,cardH+16);
       ctx.shadowColor='transparent';
 
-      // 裁切置中填滿 (cover)
       const ratio=Math.max(cardW/im.width,cardH/im.height);
       const sw=cardW/ratio, sh=cardH/ratio;
       const sx=(im.width-sw)/2, sy=(im.height-sh)/2;
       ctx.drawImage(im,sx,sy,sw,sh,-cardW/2,-cardH/2,cardW,cardH);
 
-      // 霧藍紙膠帶
-      ctx.rotate(2*Math.PI/180);
-      ctx.fillStyle='rgba(143,164,187,0.42)';
-      ctx.fillRect(-30,-cardH/2-15,60,18);
+      ctx.rotate((idx===1?-2:2)*Math.PI/180);
+      ctx.fillStyle=tapeColors[idx]||tapeColors[0];
+      ctx.fillRect(-32,-cardH/2-16,64,20);
       ctx.restore();
     });
-    y+=cardH+52;
+    y+=cardH+72;
   }else{
-    y+=12;
+    y+=20;
   }
 
-  ctx.fillStyle='#8fa4bb';
-  ctx.font=`800 18px ${fontFam}`;
+  ctx.fillStyle='#7fa393';
+  ctx.font=`800 19px ${fontFam}`;
   ctx.textAlign='left';
   ctx.fillText('CHAPTER',padX,y);
   ctx.textAlign='right';
   ctx.fillText('MEMORIES',W-padX,y);
-  y+=16;
+  y+=22;
   drawDashed(y);
-  y+=42;
+  y+=58;
 
   ctx.textAlign='left';
-  ctx.fillStyle='#9eafc3';
-  ctx.font=`800 20px ${fontFam}`;
+  ctx.fillStyle='#cf8f94';
+  ctx.font=`800 21px ${fontFam}`;
   ctx.fillText('01 ',padX,y);
-  ctx.fillStyle='#5b6e82';
-  ctx.font=`800 24px ${fontFam}`;
-  ctx.fillText('FOOTPRINTS',padX+34,y);
-  ctx.textAlign='right';
-  ctx.fillStyle='#5c7490';
-  ctx.font=`800 26px ${fontFam}`;
-  ctx.fillText(`${(t.days||[]).length} Days · ${totalPlans} Spots`,W-padX,y);
-  y+=24;
-  drawDashed(y);
-  y+=42;
-
-  ctx.textAlign='left';
-  ctx.fillStyle='#9eafc3';
-  ctx.font=`800 20px ${fontFam}`;
-  ctx.fillText('02 ',padX,y);
-  ctx.fillStyle='#5b6e82';
-  ctx.font=`800 24px ${fontFam}`;
-  ctx.fillText('COMPANIONS',padX+34,y);
-  ctx.textAlign='right';
-  ctx.fillStyle='#5c7490';
+  ctx.fillStyle='#566b80';
   ctx.font=`800 25px ${fontFam}`;
-  ctx.fillText(crewText.length>22?crewText.slice(0,22)+'…':crewText,W-padX,y);
-  y+=24;
+  ctx.fillText('FOOTPRINTS',padX+36,y);
+  ctx.textAlign='right';
+  ctx.fillStyle='#526b7a';
+  ctx.font=`800 27px ${fontFam}`;
+  ctx.fillText(`${(t.days||[]).length} Days · ${totalPlans} Spots`,W-padX,y);
+  y+=36;
   drawDashed(y);
-  y+=48;
+  y+=58;
 
   ctx.textAlign='left';
-  ctx.fillStyle='#4f6073';
-  ctx.font=`800 24px ${fontFam}`;
+  ctx.fillStyle='#cf8f94';
+  ctx.font=`800 21px ${fontFam}`;
+  ctx.fillText('02 ',padX,y);
+  ctx.fillStyle='#566b80';
+  ctx.font=`800 25px ${fontFam}`;
+  ctx.fillText('COMPANIONS',padX+36,y);
+  ctx.textAlign='right';
+  ctx.fillStyle='#526b7a';
+  ctx.font=`800 26px ${fontFam}`;
+  ctx.fillText(crewText.length>22?crewText.slice(0,22)+'…':crewText,W-padX,y);
+  y+=36;
+  drawDashed(y);
+  y+=64;
+
+  ctx.textAlign='left';
+  ctx.fillStyle='#4d6473';
+  ctx.font=`800 25px ${fontFam}`;
   ctx.fillText('SHARED MOMENTS',padX,y);
   ctx.textAlign='right';
-  ctx.font=`800 30px ${fontFam}`;
+  ctx.font=`800 32px ${fontFam}`;
   ctx.fillText(`${t.currency||'TWD'} ${totalSpent.toLocaleString()}`,W-padX,y);
-  y+=24;
+  y+=36;
   drawDashed(y);
-  y+=32;
+  y+=44;
 
   ctx.textAlign='left';
-  ctx.fillStyle='#8c9baa';
-  ctx.font=`600 18px ${fontFam}`;
+  ctx.fillStyle='#829991';
+  ctx.font=`600 19px ${fontFam}`;
   ctx.fillText(t.start?t.start.replace(/-/g,'.'):'KEEPSAKE',padX,y);
   ctx.textAlign='right';
   ctx.fillText(`#${(t.id||'TRIP').toUpperCase()}`,W-padX,y);
-  y+=24;
+  y+=36;
 
   const bars=[3,2,5,2,3,6,2,3,4,2,5,3,2,4,6,2,3,5,2,3,4,2,6,3,2,4,3,5,2,3,4,2,5,3,2,4,6,2,3];
   const barTotalW=bars.reduce((a,b)=>a+b*3+4,0);
   let bx=(W-barTotalW)/2;
-  ctx.fillStyle='#5c7490';
+  ctx.fillStyle='#688782';
   bars.forEach((bw,idx)=>{
-    if(idx%2===0) ctx.fillRect(bx,y,bw*3,52);
+    if(idx%2===0) ctx.fillRect(bx,y,bw*3,66);
     bx+=bw*3+4;
   });
-  y+=74;
+  y+=98;
 
   ctx.textAlign='center';
-  ctx.fillStyle='#8fa4bb';
-  ctx.font=`700 18px ${fontFam}`;
+  ctx.fillStyle='#cf8f94';
+  ctx.font=`700 19px ${fontFam}`;
   ctx.fillText('SOME MOMENTS STAY FOREVER ✿',W/2,y);
 
-  const toothW=24, toothH=14;
-  ctx.fillStyle='#fffdf8';
+  const toothW=24, toothH=16;
+  ctx.fillStyle='#fffcf4';
   for(let tx=0;tx<W;tx+=toothW){
     ctx.beginPath();
     ctx.moveTo(tx,H-toothH);
