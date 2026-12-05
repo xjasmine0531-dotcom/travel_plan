@@ -392,7 +392,7 @@ renderHome = function(...args){
   const memBtn = document.getElementById('btnMemoryTrips');
   if(memBtn){
     memBtn.style.borderColor = '#dce6ef';
-    memBtn.textContent = `🕰️ 回憶旅程${pastTrips.length ? ` (${pastTrips.length})` : ''}`;
+    memBtn.textContent = '🕰️ 回憶旅程';
   }
 };
 
@@ -433,12 +433,14 @@ window.openMemoryModal = function(page=1, query=''){
     : '';
 
   showModal('🕰️ 回憶旅程', `
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-      <input id="memDateSearch" type="month" value="${esc(q.length===7?q:'')}" onchange="openMemoryModal(1,this.value)" style="flex:1;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a">
-      <input type="text" placeholder="或輸入年份/日期 如 2026-11" value="${esc(q)}" oninput="openMemoryModal(1,this.value)" style="flex:1.2;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a">
-      ${q?`<button type="button" class="softbtn" onclick="openMemoryModal(1,'')">清除</button>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;width:100%;box-sizing:border-box">
+      <input id="memDateSearch" type="month" value="${esc(q.length===7?q:'')}" onchange="openMemoryModal(1,this.value)" style="min-width:0;width:100%;box-sizing:border-box;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a;font-size:13px">
+      <input type="text" placeholder="輸入年月如 2026-11" value="${esc(q)}" oninput="openMemoryModal(1,this.value)" style="min-width:0;width:100%;box-sizing:border-box;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a;font-size:13px">
     </div>
-    <div style="font-size:11.5px;color:#7d91a6;margin-bottom:10px">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:11.5px;color:#7d91a6">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</span>
+      ${q?`<button type="button" class="tiny" onclick="openMemoryModal(1,'')">清除篩選</button>`:''}
+    </div>
     <div>${listHtml}</div>
     ${pagerHtml}
   `);
