@@ -73,8 +73,9 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid v
 .rcp-mvp-card.tilt-2::before{background:rgba(224,204,152,.52);transform:translateX(-50%) rotate(1.5deg)}
 .rcp-mvp{position:relative;border-radius:5px;overflow:hidden;border:3.5px solid #fff;outline:1px solid #dce6e0;background:#f7faf8;aspect-ratio:1/1.08;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(126,148,142,.15)}
 .rcp-mvp img{width:100%;height:100%;object-fit:cover;display:block;opacity:.95}
+.rcp-mvp-card.has-cutout::before{display:none}
 .rcp-mvp.is-cutout{border:none;outline:none;background:transparent;box-shadow:none;overflow:visible;border-radius:0}
-.rcp-mvp.is-cutout img{object-fit:contain;opacity:1;filter:drop-shadow(0 4px 8px rgba(82,107,122,.22))}
+.rcp-mvp.is-cutout img{object-fit:contain;opacity:1;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(1.5px 1.5px 0 #fff) drop-shadow(-1.5px -1.5px 0 #fff) drop-shadow(1.5px -1.5px 0 #fff) drop-shadow(-1.5px 1.5px 0 #fff) drop-shadow(0 4px 8px rgba(82,107,122,.22))}
 .rcp-mvp-del{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:99px;background:rgba(82,107,122,.72);color:#fff;font-size:10px;line-height:16px;text-align:center;border:none;cursor:pointer;z-index:5;padding:0}
 .rcp-mvp-add{flex:0 0 68px;height:74px;border-radius:6px;border:1.5px dashed #c5d8cf;background:#f8fbf9;color:#7fa393;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transform:rotate(1.5deg)}
 .rcp-hr{border:0;border-top:2px dotted #c7d9d1;margin:12px 0}
@@ -418,7 +419,7 @@ function overviewPage(p,t){
   const photoHtml=photos.length
     ? `<div class="rcp-mvp-row" id="rcpMvpBox">
         ${photos.map((item,idx)=>`
-          <div class="rcp-mvp-card tilt-${idx}">
+          <div class="rcp-mvp-card tilt-${idx} ${item.cutout?'has-cutout':''}">
             <div class="rcp-mvp ${item.cutout?'is-cutout':''}" onclick="document.getElementById('mvp_file_input').click()" title="點選新增照片或去背圖">
               <img src="${item.src}" alt="MVP 照片 ${idx+1}">
             </div>
@@ -579,16 +580,32 @@ async function renderReceiptDataUrl(){
       ctx.rotate((angles[idx]||0)*Math.PI/180);
 
       if(cutout){
-        // 去背透明貼紙：無白框、無白底，直接等比例完整呈現並加貼紙陰影
+        // 去背透明貼紙：無紙膠帶、外圍一圈純白貼紙描邊 + 柔和立體陰影
         const ratio=Math.min(cardW/im.width,cardH/im.height);
         const dw=im.width*ratio, dh=im.height*ratio;
-        ctx.shadowColor='rgba(82,107,122,0.24)';
+        const pad=14;
+        const sc=document.createElement('canvas');
+        sc.width=Math.round(dw+pad*2);
+        sc.height=Math.round(dh+pad*2);
+        const sctx=sc.getContext('2d');
+        // 16 方向白色擴散描邊做出平滑純白貼紙邊框
+        const borderR=5;
+        for(let a=0;a<Math.PI*2;a+=Math.PI/8){
+          sctx.drawImage(im,pad+Math.cos(a)*borderR,pad+Math.sin(a)*borderR,dw,dh);
+        }
+        sctx.globalCompositeOperation='source-in';
+        sctx.fillStyle='#ffffff';
+        sctx.fillRect(0,0,sc.width,sc.height);
+        sctx.globalCompositeOperation='source-over';
+        sctx.drawImage(im,pad,pad,dw,dh);
+
+        ctx.shadowColor='rgba(82,107,122,0.22)';
         ctx.shadowBlur=12;
         ctx.shadowOffsetY=5;
-        ctx.drawImage(im,-dw/2,-dh/2,dw,dh);
+        ctx.drawImage(sc,-sc.width/2,-sc.height/2);
         ctx.shadowColor='transparent';
       }else{
-        // 一般照片：拍立得白相紙框
+        // 一般照片：拍立得白相紙框 + 紙膠帶
         ctx.shadowColor='rgba(126,148,142,0.16)';
         ctx.shadowBlur=16;
         ctx.shadowOffsetY=6;
@@ -600,12 +617,11 @@ async function renderReceiptDataUrl(){
         const sw=cardW/ratio, sh=cardH/ratio;
         const sx=(im.width-sw)/2, sy=(im.height-sh)/2;
         ctx.drawImage(im,sx,sy,sw,sh,-cardW/2,-cardH/2,cardW,cardH);
-      }
 
-      // 紙膠帶
-      ctx.rotate((idx===1?-2:2)*Math.PI/180);
-      ctx.fillStyle=tapeColors[idx]||tapeColors[0];
-      ctx.fillRect(-32,-cardH/2-16,64,20);
+        ctx.rotate((idx===1?-2:2)*Math.PI/180);
+        ctx.fillStyle=tapeColors[idx]||tapeColors[0];
+        ctx.fillRect(-32,-cardH/2-16,64,20);
+      }
       ctx.restore();
     });
     y+=cardH+72;
