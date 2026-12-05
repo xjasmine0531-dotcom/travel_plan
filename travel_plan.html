@@ -166,7 +166,7 @@ header, .topbar, .app-header, .hero{
 <header><div class="logo" onclick="goHome()" title="回到我的旅程"><span><img src="1tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-right:6px"></span> 旅記 <img src="2tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-left:6px"></div><div class="topnav"><button class="active" id="navHome" onclick="goHome()">我的旅程</button><button onclick="exportData()">匯出備份</button><button onclick="document.getElementById('importFile').click()">匯入</button><button onclick="googleLogin()">Google 登入／同步</button><span id="syncStatus" class="sync-status"></span></div></header>
 <main>
 <section id="home">
-<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button><button id="btnMemoryTrips" class="softbtn" onclick="openMemoryModal(1,'')" style="border-color:#f2dfe2">🕰️ 回憶旅程</button></div> <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button><button id="btnMemoryTrips" class="softbtn" onclick="openMemoryModal(1,'')" style="border-color:#dce6ef">🕰️ 回憶旅程</button></div> <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
  <div class="footer-note">🌿 尚未登入時資料儲存在目前裝置；登入 Google 並完成 Firebase 設定後即可同步雲端。建議仍定期匯出備份。</div>
  <div class="footer-note" style="margin-top:8px;padding-top:10px;border-top:1px dashed #dce3ec;color:#91a8c0;letter-spacing:.5px">© 2026 旅記 · Designed by Jasmine🌷</div>
 </section>
@@ -368,6 +368,82 @@ function initFirebase(){
 function activeTrip(){return trips.find(t=>t.id===current)}
 function goHome(){activeDayId=null;activeShopId=null;shopMode='view';activePlanId=null;$('home').style.display='block';$('workspace').style.display='none';renderHome()}
 let tripSortMode=localStorage.getItem('luluTripSort')||'dateDesc';
+/* 🕰️ 回憶旅程（自動收納已過期旅程 + 時間搜尋 + 5個一頁） */
+  function getTodayStr(){
+    const d=new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function isPastTrip(t){
+    const end=(t.end||t.start||'').trim();
+    return !!(end && end < getTodayStr());
+  }
+
+  // 直接攔截同一層的 renderHome，每次首頁重繪（含雲端同步完成）都自動分流
+  const _origRenderHome = renderHome;
+  renderHome = function(...args){
+    const allTrips = Array.isArray(state.trips) ? state.trips : [];
+    const pastTrips = allTrips.filter(isPastTrip);
+    const activeTrips = allTrips.filter(t => !isPastTrip(t));
+    state.trips = activeTrips;
+    try{
+      _origRenderHome.apply(this, args);
+    }finally{
+      state.trips = allTrips;
+    }
+    const memBtn = document.getElementById('btnMemoryTrips');
+    if(memBtn){
+      memBtn.style.borderColor = '#dce6ef';
+      memBtn.textContent = `🕰️ 回憶旅程${pastTrips.length ? ` (${pastTrips.length})` : ''}`;
+    }
+  };
+
+  window.openMemoryModal = function(page=1, query=''){
+    const q = (query||'').trim();
+    const allPast = (state.trips||[])
+      .filter(isPastTrip)
+      .sort((a,b) => (b.end||b.start||'').localeCompare(a.end||a.start||''));
+
+    const filtered = q
+      ? allPast.filter(t => (t.start||'').includes(q) || (t.end||'').includes(q) || (t.name||'').includes(q) || (t.place||'').includes(q))
+      : allPast;
+
+    const pageSize = 5;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const curPage = Math.min(Math.max(1, page), totalPages);
+    const slice = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
+
+    const listHtml = slice.length
+      ? slice.map(t => `
+          <div class="card" style="padding:14px 16px;margin-bottom:10px;cursor:pointer;border:1px solid #dce6ef !important" onclick="closeModal();openTrip('${t.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <div style="font-size:16px;font-weight:800;color:#526b7a">${esc(t.icon||'🧳')} ${esc(t.name||'未命名旅程')}</div>
+                <div style="font-size:12px;color:#7d91a6;margin-top:3px">${esc(t.place||'')} ${t.place?'· ':''}${esc(t.start||'')} ~ ${esc(t.end||t.start||'')}</div>
+              </div>
+              <span style="font-size:12px;color:#7892ad;font-weight:700">打開回憶 ↗</span>
+            </div>
+          </div>`).join('')
+      : `<div style="text-align:center;padding:28px 12px;color:#7d91a6;font-size:13px">${q?'找不到符合該時間的回憶旅程':'目前還沒有已過期的回憶旅程喔 🧳'}</div>`;
+
+    const pagerHtml = filtered.length > pageSize
+      ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px">
+          <button type="button" class="softbtn" ${curPage<=1?'disabled':''} onclick="openMemoryModal(${curPage-1}, document.getElementById('memDateSearch').value)">‹ 上一頁</button>
+          <span style="font-size:12px;color:#566b80;font-weight:700">第 ${curPage} / ${totalPages} 頁</span>
+          <button type="button" class="softbtn" ${curPage>=totalPages?'disabled':''} onclick="openMemoryModal(${curPage+1}, document.getElementById('memDateSearch').value)">下一頁 ›</button>
+        </div>`
+      : '';
+
+    showModal('🕰️ 回憶旅程', `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+        <input id="memDateSearch" type="month" value="${esc(q.length===7?q:'')}" onchange="openMemoryModal(1,this.value)" style="flex:1;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a">
+        <input type="text" placeholder="或輸入年份/日期 如 2026-11" value="${esc(q)}" oninput="openMemoryModal(1,this.value)" style="flex:1.2;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a">
+        ${q?`<button type="button" class="softbtn" onclick="openMemoryModal(1,'')">清除</button>`:''}
+      </div>
+      <div style="font-size:11.5px;color:#7d91a6;margin-bottom:10px">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</div>
+      <div>${listHtml}</div>
+      ${pagerHtml}
+    `);
+  };
 function toggleTripSort(){const order=['dateDesc','dateAsc','added'];tripSortMode=order[(order.indexOf(tripSortMode)+1)%order.length];localStorage.setItem('luluTripSort',tripSortMode);page=0;renderHome();}
 function renderHome(){const sortLabels={dateDesc:'排序：旅程日期 ↓',dateAsc:'排序：旅程日期 ↑',added:'排序：加入順序'};if($('sortBtn'))$('sortBtn').textContent=sortLabels[tripSortMode];const sortedTrips=[...trips].sort((a,b)=>{if(tripSortMode==='added')return 0;const da=a.start||a.startDate||a.date||'';const db=b.start||b.startDate||b.date||'';if(!da&&!db)return 0;if(!da)return 1;if(!db)return -1;return tripSortMode==='dateDesc'?db.localeCompare(da):da.localeCompare(db);});let cards=$('tripCards');cards.innerHTML='';let total=Math.max(1,Math.ceil(sortedTrips.length/5));page=Math.min(page,total-1);
 sortedTrips.slice(page*5,page*5+5).forEach(t=>{let d=document.createElement('div');d.className='trip-card';d.innerHTML=`<div class="emoji">${esc(t.emoji||'🌷')}</div><h3>${esc(t.name)}</h3><p>${esc(t.place||'還沒決定目的地')}</p><p>${esc(t.start||'日期未設定')}${t.end?' ～ '+esc(t.end):''}</p>${t.shared?`<span class="shared-badge">🤝 共享中 (${(t.joinedUids||[]).length}/${t.maxMembers||4}人)</span>`:''}<div class="mini">打開旅程 ↗</div>`;d.onclick=()=>openTrip(t.id);cards.appendChild(d)});
@@ -1706,94 +1782,6 @@ initFirebase();
     const isBtn=e.target.closest('button,.btn,.softbtn,.primary,.pill,.tab,.chip');
     spawnSparkles(e.clientX,e.clientY,isBtn?8:4);
   },{passive:true});
-  /* 🕰️ 回憶旅程（自動將已過期旅程移出首頁 + 時間搜尋 + 5個一頁） */
-  (function initMemoryTrips(){
-    function getTodayStr(){
-      const d=new Date();
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-    function isPastTrip(t){
-      const end=(t.end||t.start||'').trim();
-      return !!(end && end < getTodayStr());
-    }
-
-    // 攔截首頁渲染：渲染首頁時暫時只讓「未過期旅程」顯示，渲染完立刻還原完整資料
-    if(typeof window.renderHome==='function' && !window.renderHome._wrapped){
-      const origRenderHome=window.renderHome;
-      window.renderHome=function(...args){
-        if(typeof state!=='undefined' && Array.isArray(state.trips)){
-          const allTrips=state.trips;
-          const pastTrips=allTrips.filter(isPastTrip);
-          const activeTrips=allTrips.filter(t=>!isPastTrip(t));
-          state.trips=activeTrips;
-          try{
-            origRenderHome.apply(this,args);
-          }finally{
-            state.trips=allTrips;
-          }
-          const memBtn=document.getElementById('btnMemoryTrips');
-          if(memBtn){
-            memBtn.style.borderColor='#dce6ef';
-            memBtn.textContent=`🕰️ 回憶旅程${pastTrips.length?` (${pastTrips.length})`:''}`;
-          }
-          return;
-        }
-        return origRenderHome.apply(this,args);
-      };
-      window.renderHome._wrapped=true;
-    }
-
-    window.openMemoryModal=function(page=1, query=''){
-      const q=(query||'').trim();
-      const allPast=(state.trips||[])
-        .filter(isPastTrip)
-        .sort((a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''));
-
-      const filtered=q
-        ? allPast.filter(t=>(t.start||'').includes(q) || (t.end||'').includes(q) || (t.name||'').includes(q) || (t.place||'').includes(q))
-        : allPast;
-
-      const pageSize=5;
-      const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
-      const curPage=Math.min(Math.max(1,page),totalPages);
-      const slice=filtered.slice((curPage-1)*pageSize, curPage*pageSize);
-
-      const listHtml=slice.length
-        ? slice.map(t=>`
-            <div class="card" style="padding:14px 16px;margin-bottom:10px;cursor:pointer;border:1px solid #dce6ef !important" onclick="closeModal();openTrip('${t.id}')">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <div>
-                  <div style="font-size:16px;font-weight:800;color:#526b7a">${esc(t.icon||'🧳')} ${esc(t.name||'未命名旅程')}</div>
-                  <div style="font-size:12px;color:#7d91a6;margin-top:3px">${esc(t.place||'')} ${t.place?'· ':''}${esc(t.start||'')} ~ ${esc(t.end||t.start||'')}</div>
-                </div>
-                <span style="font-size:12px;color:#7892ad;font-weight:700">打開回憶 ↗</span>
-              </div>
-            </div>`).join('')
-        : `<div style="text-align:center;padding:28px 12px;color:#7d91a6;font-size:13px">${q?'找不到符合該時間的回憶旅程':'目前還沒有已過期的回憶旅程喔 🧳'}</div>`;
-
-      const pagerHtml=filtered.length>pageSize
-        ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px">
-            <button type="button" class="softbtn" ${curPage<=1?'disabled':''} onclick="openMemoryModal(${curPage-1}, document.getElementById('memDateSearch').value)">‹ 上一頁</button>
-            <span style="font-size:12px;color:#566b80;font-weight:700">第 ${curPage} / ${totalPages} 頁</span>
-            <button type="button" class="softbtn" ${curPage>=totalPages?'disabled':''} onclick="openMemoryModal(${curPage+1}, document.getElementById('memDateSearch').value)">下一頁 ›</button>
-          </div>`
-        : '';
-
-      showModal('🕰️ 回憶旅程',`
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-          <input id="memDateSearch" type="month" value="${esc(q.length===7?q:'')}" onchange="openMemoryModal(1,this.value)" style="flex:1;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a">
-          <input type="text" placeholder="或輸入年份/日期 如 2026-11" value="${esc(q)}" oninput="openMemoryModal(1,this.value)" style="flex:1.2;border:1px solid #dce6ef;border-radius:12px;padding:8px 10px;background:#ffffff;color:#526b7a">
-          ${q?`<button type="button" class="softbtn" onclick="openMemoryModal(1,'')">清除</button>`:''}
-        </div>
-        <div style="font-size:11.5px;color:#7d91a6;margin-bottom:10px">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</div>
-        <div>${listHtml}</div>
-        ${pagerHtml}
-      `);
-    };
-
-    // 初次載入時立刻刷新一次首頁分類
-    setTimeout(()=>{ if(typeof window.renderHome==='function') window.renderHome(); },150);
-  })();
 })();
 </script>
 </body></html>
