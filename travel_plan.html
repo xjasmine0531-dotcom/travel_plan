@@ -397,54 +397,92 @@ renderHome = function(...args){
 };
 
 window.openMemoryModal = function(page=1, query=''){
-  const q = (query||'').trim();
-  const allPast = (Array.isArray(trips) ? trips : [])
-    .filter(isPastTrip)
-    .sort((a,b) => (b.end||b.start||'').localeCompare(a.end||a.start||''));
+    const allPast = (Array.isArray(trips) ? trips : [])
+      .filter(isPastTrip)
+      .sort((a,b) => (b.end||b.start||'').localeCompare(a.end||a.start||''));
 
-  const filtered = q
-    ? allPast.filter(t => (t.start||'').includes(q) || (t.end||'').includes(q) || (t.name||'').includes(q) || (t.place||'').includes(q))
-    : allPast;
+    // 自動抓出有回憶旅程的年份清單
+    const years = [...new Set(allPast.map(t => (t.end||t.start||'').slice(0,4)).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
 
-  const pageSize = 5;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const curPage = Math.min(Math.max(1, page), totalPages);
-  const slice = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
+    showModal('🕰️ 回憶旅程', `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;width:100%">
+        <select id="memYearSel" onchange="renderMemoryList(1)" style="width:100%;min-width:0;border:1px solid #dce6ef;border-radius:12px;padding:9px 10px;background:#ffffff;color:#526b7a;font-size:14px">
+          <option value="">全部年份</option>
+          ${years.map(y=>`<option value="${y}">${y} 年</option>`).join('')}
+        </select>
+        <select id="memMonthSel" onchange="renderMemoryList(1)" style="width:100%;min-width:0;border:1px solid #dce6ef;border-radius:12px;padding:9px 10px;background:#ffffff;color:#526b7a;font-size:14px">
+          <option value="">全部月份</option>
+          ${Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).map(m=>`<option value="${m}">${Number(m)} 月</option>`).join('')}
+        </select>
+      </div>
+      <div style="margin-bottom:10px">
+        <input id="memTextSearch" type="text" placeholder="或輸入日期／旅程名稱（例如 2026-11）" value="${esc(query)}" oninput="renderMemoryList(1)" style="width:100%;box-sizing:border-box;border:1px solid #dce6ef;border-radius:12px;padding:9px 12px;background:#ffffff;color:#526b7a;font-size:14px">
+      </div>
+      <div id="memListContainer" style="overscroll-behavior:contain"></div>
+    `);
 
-  const listHtml = slice.length
-    ? slice.map(t => `
-        <div class="card" style="padding:14px 16px;margin-bottom:10px;cursor:pointer;border:1px solid #dce6ef !important" onclick="closeModal();openTrip('${t.id}')">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <div>
-              <div style="font-size:16px;font-weight:800;color:#526b7a">${esc(t.emoji||'🌷')} ${esc(t.name||'未命名旅程')}</div>
-              <div style="font-size:12px;color:#7d91a6;margin-top:3px">${esc(t.place||'')} ${t.place?'· ':''}${esc(t.start||'')} ~ ${esc(t.end||t.start||'')}</div>
+    // 隱藏彈窗底部多餘的「儲存 / 取消」按鈕，只保留右上角 × 關閉
+    const modalFoot = document.querySelector('#modalbg .toolbar');
+    if(modalFoot) modalFoot.style.display = 'none';
+
+    renderMemoryList(page);
+  };
+
+  window.renderMemoryList = function(page=1){
+    const box = document.getElementById('memListContainer');
+    if(!box) return;
+    const yr = (document.getElementById('memYearSel')?.value || '').trim();
+    const mo = (document.getElementById('memMonthSel')?.value || '').trim();
+    const q = (document.getElementById('memTextSearch')?.value || '').trim();
+    const ymFilter = yr && mo ? `${yr}-${mo}` : (yr ? yr : (mo ? `-${mo}-` : ''));
+
+    const allPast = (Array.isArray(trips) ? trips : [])
+      .filter(isPastTrip)
+      .sort((a,b) => (b.end||b.start||'').localeCompare(a.end||a.start||''));
+
+    const filtered = allPast.filter(t => {
+      const s = t.start || '';
+      const e = t.end || s;
+      const matchYm = !ymFilter || s.includes(ymFilter) || e.includes(ymFilter);
+      const matchQ = !q || s.includes(q) || e.includes(q) || (t.name||'').includes(q) || (t.place||'').includes(q);
+      return matchYm && matchQ;
+    });
+
+    const pageSize = 5;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const curPage = Math.min(Math.max(1, page), totalPages);
+    const slice = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
+
+    const listHtml = slice.length
+      ? slice.map(t => `
+          <div class="card" style="padding:14px 16px;margin-bottom:10px;cursor:pointer;border:1px solid #dce6ef !important" onclick="closeModal();openTrip('${t.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <div style="font-size:16px;font-weight:800;color:#526b7a">${esc(t.emoji||'🌷')} ${esc(t.name||'未命名旅程')}</div>
+                <div style="font-size:12px;color:#7d91a6;margin-top:3px">${esc(t.place||'')} ${t.place?'· ':''}${esc(t.start||'')} ~ ${esc(t.end||t.start||'')}</div>
+              </div>
+              <span style="font-size:12px;color:#7892ad;font-weight:700;white-space:nowrap">打開回憶 ↗</span>
             </div>
-            <span style="font-size:12px;color:#7892ad;font-weight:700">打開回憶 ↗</span>
-          </div>
-        </div>`).join('')
-    : `<div style="text-align:center;padding:28px 12px;color:#7d91a6;font-size:13px">${q?'找不到符合該時間的回憶旅程':'目前還沒有已過期的回憶旅程喔 🧳'}</div>`;
+          </div>`).join('')
+      : `<div style="text-align:center;padding:28px 12px;color:#7d91a6;font-size:13px">${(ymFilter||q)?'找不到符合該時間的回憶旅程':'目前還沒有已過期的回憶旅程喔 🧳'}</div>`;
 
-  const pagerHtml = filtered.length > pageSize
-    ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px">
-        <button type="button" class="softbtn" ${curPage<=1?'disabled':''} onclick="openMemoryModal(${curPage-1}, document.getElementById('memDateSearch').value)">‹ 上一頁</button>
-        <span style="font-size:12px;color:#566b80;font-weight:700">第 ${curPage} / ${totalPages} 頁</span>
-        <button type="button" class="softbtn" ${curPage>=totalPages?'disabled':''} onclick="openMemoryModal(${curPage+1}, document.getElementById('memDateSearch').value)">下一頁 ›</button>
-      </div>`
-    : '';
+    const pagerHtml = filtered.length > pageSize
+      ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px">
+          <button type="button" class="softbtn" ${curPage<=1?'disabled':''} onclick="renderMemoryList(${curPage-1})">‹ 上一頁</button>
+          <span style="font-size:12px;color:#566b80;font-weight:700">第 ${curPage} / ${totalPages} 頁</span>
+          <button type="button" class="softbtn" ${curPage>=totalPages?'disabled':''} onclick="renderMemoryList(${curPage+1})">下一頁 ›</button>
+        </div>`
+      : '';
 
-  showModal('🕰️ 回憶旅程', `
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-      <input id="memDateSearch" type="month" value="${esc(q.length===7?q:'')}" onchange="openMemoryModal(1,this.value)" style="width:100%;max-width:100%;box-sizing:border-box;border:1px solid #dce6ef;border-radius:12px;padding:9px 12px;background:#ffffff;color:#526b7a;font-size:14px">
-      <input type="text" placeholder="或直接輸入年月／日期（例如 2026-11）" value="${esc(q)}" oninput="openMemoryModal(1,this.value)" style="width:100%;max-width:100%;box-sizing:border-box;border:1px solid #dce6ef;border-radius:12px;padding:9px 12px;background:#ffffff;color:#526b7a;font-size:14px">
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="font-size:11.5px;color:#7d91a6">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</span>
-      ${q?`<button type="button" class="tiny" onclick="openMemoryModal(1,'')">清除篩選</button>`:''}
-    </div>
-    <div>${listHtml}</div>
-    ${pagerHtml}
-  `);
-};
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-size:11.5px;color:#7d91a6">共 ${filtered.length} 趟已結束的旅程（每頁顯示 5 個）</span>
+        ${(ymFilter||q)?`<button type="button" class="tiny" onclick="document.getElementById('memYearSel').value='';document.getElementById('memMonthSel').value='';document.getElementById('memTextSearch').value='';renderMemoryList(1)">清除篩選</button>`:''}
+      </div>
+      <div>${listHtml}</div>
+      ${pagerHtml}
+    `;
+  };
 function toggleTripSort(){const order=['dateDesc','dateAsc','added'];tripSortMode=order[(order.indexOf(tripSortMode)+1)%order.length];localStorage.setItem('luluTripSort',tripSortMode);page=0;renderHome();}
 function renderHome(){const sortLabels={dateDesc:'排序：旅程日期 ↓',dateAsc:'排序：旅程日期 ↑',added:'排序：加入順序'};if($('sortBtn'))$('sortBtn').textContent=sortLabels[tripSortMode];const sortedTrips=[...trips].sort((a,b)=>{if(tripSortMode==='added')return 0;const da=a.start||a.startDate||a.date||'';const db=b.start||b.startDate||b.date||'';if(!da&&!db)return 0;if(!da)return 1;if(!db)return -1;return tripSortMode==='dateDesc'?db.localeCompare(da):da.localeCompare(db);});let cards=$('tripCards');cards.innerHTML='';let total=Math.max(1,Math.ceil(sortedTrips.length/5));page=Math.min(page,total-1);
 sortedTrips.slice(page*5,page*5+5).forEach(t=>{let d=document.createElement('div');d.className='trip-card';d.innerHTML=`<div class="emoji">${esc(t.emoji||'🌷')}</div><h3>${esc(t.name)}</h3><p>${esc(t.place||'還沒決定目的地')}</p><p>${esc(t.start||'日期未設定')}${t.end?' ～ '+esc(t.end):''}</p>${t.shared?`<span class="shared-badge">🤝 共享中 (${(t.joinedUids||[]).length}/${t.maxMembers||4}人)</span>`:''}<div class="mini">打開旅程 ↗</div>`;d.onclick=()=>openTrip(t.id);cards.appendChild(d)});
@@ -1586,7 +1624,7 @@ function deleteEntry(kind,id,tab){
 
 function cellUpdate(kind,id,key,val){let x=activeTrip()[kind].find(x=>x.id===id);if(x)x[key]=val;persist()}
 function showModal(title,body,save){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalbg').style.display='flex';modalSave=save}
-function closeModal(){$('modalbg').style.display='none';modalSave=null}
+function closeModal(){const tb=document.querySelector('#modalbg .toolbar');if(tb)tb.style.display='';$('modalbg').style.display='none';modalSave=null}
 function saveModal(){if(modalSave)modalSave();closeModal()}
 function newTrip(){showModal('新增旅程',`<div class="formgrid"><div class="field"><label>旅程名稱</label><input id="f_name" placeholder="例如：首爾小旅行"></div><div class="field"><label>封面小圖示（emoji）</label><input id="f_emoji" value="🌷"></div><div class="field full"><label>目的地</label><input id="f_place" placeholder="例如：韓國・首爾"></div><div class="field"><label>開始日期</label><input id="f_start" type="date"></div><div class="field"><label>結束日期</label><input id="f_end" type="date"></div></div>`,()=>{let t={id:uid(),name:$('f_name').value||'未命名旅程',emoji:$('f_emoji').value,place:$('f_place').value,start:$('f_start').value,end:$('f_end').value,ownerUid:currentUser?currentUser.uid:'',joinedUids:currentUser?[currentUser.uid]:[],maxMembers:4,members:[],expenses:[],currency:'TWD',days:[],refs:[],shopping:{buy:[],gift:[]},luggage:[],emergency:[],notes:{todo:[],flight:[],watch:[]}};trips.unshift(t);persist(t);page=0;openTrip(t.id)})}
 function editTrip(){let t=activeTrip();showModal('編輯旅程',`<div class="formgrid"><div class="field"><label>旅程名稱</label><input id="f_name" value="${esc(t.name)}"></div><div class="field"><label>封面小圖示</label><input id="f_emoji" value="${esc(t.emoji||'🌷')}"></div><div class="field full"><label>目的地</label><input id="f_place" value="${esc(t.place||'')}"></div><div class="field"><label>開始日期</label><input id="f_start" type="date" value="${esc(t.start||'')}"></div><div class="field"><label>結束日期</label><input id="f_end" type="date" value="${esc(t.end||'')}"></div></div>`,()=>{t.name=$('f_name').value;t.emoji=$('f_emoji').value;t.place=$('f_place').value;t.start=$('f_start').value;t.end=$('f_end').value;persist();renderWorkspace()})}
