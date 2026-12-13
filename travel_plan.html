@@ -1749,11 +1749,37 @@ async function showMySyncCodeModal(user) {
     numEl.style.letterSpacing = '0px';
     numEl.textContent = '權限不足：' + err.message;
   }
-  $('copySyncCodeBtn').onclick = () => {
-    navigator.clipboard.writeText(code).then(() => {
-      $('copySyncCodeBtn').textContent = '✅ 已複製！去主畫面 APP 貼上吧';
-      setTimeout(() => { $('copySyncCodeBtn').textContent = '📋 一鍵複製通行碼'; }, 2500);
-    });
+  const copyBtn = $('copySyncCodeBtn');
+  copyBtn.onclick = async () => {
+    const textToCopy = $('syncCodeNumText').textContent.trim();
+    if (!/^\d{6}$/.test(textToCopy)) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(textToCopy);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      const ta = document.createElement('textarea');
+      ta.value = textToCopy;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    if (copied) {
+      copyBtn.textContent = '✅ 已複製！';
+      copyBtn.style.background = '#3b8765';
+      setTimeout(() => {
+        copyBtn.textContent = '📋 一鍵複製通行碼';
+        copyBtn.style.background = '#47697e';
+      }, 2000);
+    }
   };
 }
 
