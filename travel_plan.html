@@ -1900,5 +1900,21 @@ function closePhotoLightbox(){
   const box = document.getElementById('photoLightbox');
   if(box) box.style.display = 'none';
 }
+
+/* 🌐 全站通用：伴手禮、購物清單、首頁照片等所有上傳圖片皆可點擊放大 */
+document.addEventListener('click', function(e){
+  const img = e.target.closest('img');
+  if(!img) return;
+  // 排除燈箱本身、功能按鈕、小裝飾圖示（狸克/皮克敏/頭像等）
+  if(img.closest('#photoLightbox, button, .modal-close, .nav-icon')) return;
+  const src = img.getAttribute('src') || '';
+  if(!src.startsWith('data:image/') && !img.closest('.detail-row, .shop-photos, .mvp-grid, .card')) return;
+  if(img.width > 0 && img.width < 36) return;
+
+  // 若同一容器內有多張照片，自動抓出整組讓燈箱可以左右切換
+  const group = img.parentElement ? Array.from(img.parentElement.querySelectorAll('img')).filter(el => (el.getAttribute('src')||'').startsWith('data:image/') || el.width >= 36) : [img];
+  const idx = Math.max(0, group.indexOf(img));
+  openPhotoLightbox(group.map(el => el.src), idx);
+});
 </script>
 </body></html>
