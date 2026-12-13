@@ -1380,7 +1380,7 @@ function planDetail(p,t){
       <div class="detail-row"><div class="detail-label">地點</div>${esc(it.place||'尚未填寫')}</div>
       <div class="detail-row"><div class="detail-label">備註／其他資訊</div>${esc(it.note||'尚未填寫').replace(/\n/g,'<br>')}</div>
       ${it.url?`<div class="detail-row"><div class="detail-label">相關連結</div><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.urlLabel || '開啟相關連結 ↗')}</a></div>`:''}
-      ${it.image?`<div class="detail-row"><div class="detail-label">照片</div><img src="${it.image}" alt="行程照片"></div>`:''}
+      ${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length?`<div class="detail-row"><div class="detail-label">照片（${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length} 張）</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px">${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).map(src=>`<img src="${src}" alt="行程照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:pointer" onclick="window.open('${src}','_blank')">`).join('')}</div></div>`:''}
       <div class="detail-row"><div class="detail-label">百貨／店家資料</div>${(it.departmentRows||[]).length?(it.departmentRows||[]).map(r=>`<div class="reference"><b>${esc(r.name||'未命名店家')}</b><div class="meta">${esc(r.floor||'')}${r.note?' · '+esc(r.note):''}</div>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">開啟 ↗</a>`:''}</div>`).join(''):'尚未新增百貨／店家資料'}</div>
     </div>`;
 }
@@ -1394,34 +1394,62 @@ function addDay(){let t=activeTrip();let d={id:uid(),name:'第'+(t.days.length+1
 function removeDay(id){if(!confirm('確定刪除這一天和裡面的行程？'))return;let t=activeTrip();t.days=t.days.filter(x=>String(x.id)!==String(id));activeDayId=null;activePlanId=null;persist();renderPanel()}
 function addPlan(dayId,id=null){
   let t=activeTrip(),d=t.days.find(x=>x.id===dayId),old=d.items.find(x=>x.id===id)||{};
+  tempPlanImages = Array.isArray(old.images) && old.images.length ? [...old.images] : (old.image ? [old.image] : []);
   showModal(id?'編輯行程':'新增行程',`
-    <div class="formgrid">
-      <div class="field"><label>行程名稱</label><input id="f_title" value="${esc(old.title||'')}" placeholder="例如：逛百貨、吃午餐"></div>
-      <div class="field"><label>行程類型</label><select id="f_type_select" onchange="document.getElementById('f_type_custom').value=this.value"><option>住宿</option><option>移動</option><option>逛街</option><option>吃飯</option><option>景點</option><option>其他</option></select><input id="f_type_custom" value="${esc(old.type||'景點')}" placeholder="可自行輸入類型"></div>
-      <div class="field"><label>日期</label><input id="f_date" type="date" value="${esc(old.date||'')}"></div>
-      <div class="field"><label>開始／結束時間</label><div class="time-pair"><input id="f_start_time" type="time" value="${esc(old.startTime||old.time||'')}" aria-label="開始時間"><input id="f_end_time" type="time" value="${esc(old.endTime||'')}" aria-label="結束時間"></div></div>
-      <div class="field full"><label>地點</label><input id="f_place" value="${esc(old.place||'')}" placeholder="地址或店名"></div>
-      <div class="field full"><label>備註／其他資訊</label><textarea id="f_note">${esc(old.note||'')}</textarea></div>
-      <div class="field"><label>超連結</label><input id="f_url" value="${esc(old.url||'')}" placeholder="https://..."></div>
-      <div class="field"><label>超連結顯示文字（選填）</label><input id="f_url_label" value="${esc(old.urlLabel||'')}" placeholder="預設：開啟相關連結 ↗"></div>
-      <div class="field full"><label>行程照片</label><input id="f_image_file" type="file" accept="image/*" onchange="previewPlanImage(event)"><img id="plan_image_preview" class="photo-preview" src="${old.image||''}" alt="行程照片預覽" style="${old.image?'':'display:none'}"><button type="button" class="tiny" onclick="clearPlanImage()">移除照片</button></div>
-      <div class="field full"><label>百貨／店家資料（可新增多筆）</label><div id="plan_department_editor">${renderPlanDepartmentEditor(old.departmentRows||[])}</div><button type="button" class="tiny" onclick="addPlanDepartmentEditorRow()">＋ 新增店家</button></div>
-    </div>`,()=>{
-      const item={id:old.id||uid(),title:$('f_title').value,type:$('f_type_custom').value.trim()||$('f_type_select').value,date:$('f_date').value,startTime:$('f_start_time').value,endTime:$('f_end_time').value,place:$('f_place').value,note:$('f_note').value,url:$('f_url').value,urlLabel:$('f_url_label').value.trim(),image:old.image||'',departmentRows:old.departmentRows||[]};
-      const preview=$('plan_image_preview');if(preview?.dataset.removeImage==='1')item.image='';else if(preview?.dataset.newImage==='1')item.image=preview.src;
-      item.departmentRows=readPlanDepartmentEditor();
-      if(id)Object.assign(old,item);else d.items.push(item);
-      persist();activePlanId=null;renderPanel();
-    });
+  <div class="formgrid">
+  <div class="field"><label>行程名稱</label><input id="f_title" value="${esc(old.title||'')}" placeholder="例如：逛百貨、吃午餐"></div>
+  <div class="field"><label>行程類型</label><select id="f_type_select" onchange="document.getElementById('f_type_custom').value=this.value"><option>住宿</option><option>移動</option><option>逛街</option><option>吃飯</option><option>景點</option><option>其他</option></select><input id="f_type_custom" value="${esc(old.type||'')}" placeholder="或自訂類型"></div>
+  <div class="field"><label>日期</label><input id="f_date" type="date" value="${esc(old.date||'')}"></div>
+  <div class="field"><label>開始 / 結束時間</label><div class="time-pair"><input id="f_start_time" type="time" value="${esc(old.startTime||old.time||'')}" aria-label="開始時間"><input id="f_end_time" type="time" value="${esc(old.endTime||'')}" aria-label="結束時間"></div></div>
+  <div class="field full"><label>地點</label><input id="f_place" value="${esc(old.place||'')}" placeholder="地址或店名"></div>
+  <div class="field full"><label>備註 / 其他資訊</label><textarea id="f_note">${esc(old.note||'')}</textarea></div>
+  <div class="field"><label>超連結（選填）</label><input id="f_url" value="${esc(old.url||'')}" placeholder="https://..."></div>
+  <div class="field"><label>超連結顯示文字（選填）</label><input id="f_url_label" value="${esc(old.urlLabel||'')}" placeholder="預設：開啟相關連結 ↗"></div>
+  <div class="field full">
+    <label>行程照片（最多 10 張，可一次多選）</label>
+    <input id="f_image_file" type="file" accept="image/*" multiple onchange="previewPlanImage(event)">
+    <div id="plan_images_grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:8px"></div>
+  </div>
+  <div class="field full"><label>百貨 / 店家資料（可新增多筆）</label><div id="plan_department_editor">${renderPlanDepartmentEditor(old.departmentRows||[])}</div><button type="button" class="softbtn" style="margin-top:8px" onclick="addPlanDepartmentEditorRow()">+ 新增店家資料</button></div>
+  </div>`,()=>{
+    const item={id:old.id||uid(),title:$('f_title').value,type:$('f_type_custom').value.trim()||$('f_type_select').value,date:$('f_date').value,startTime:$('f_start_time').value,endTime:$('f_end_time').value,place:$('f_place').value,note:$('f_note').value,url:$('f_url').value.trim(),urlLabel:$('f_url_label').value.trim()};
+    item.images=[...tempPlanImages].slice(0,10);
+    item.image=item.images[0]||'';
+    item.departmentRows=readPlanDepartmentEditor();
+    if(id)Object.assign(old,item);else d.items.push(item);
+    persist();activePlanId=null;renderPanel();
+  });
   $('f_type_select').value=['住宿','移動','逛街','吃飯','景點','其他'].includes(old.type)?old.type:'其他';
+  renderPlanEditGrid();
 }
 function renderPlanDepartmentEditor(rows){
   return (rows||[]).map(r=>`<div class="reference plan-dept-row"><div class="formgrid"><div class="field"><label>店家名稱</label><input class="pd-name" value="${esc(r.name||'')}"></div><div class="field"><label>樓層</label><input class="pd-floor" value="${esc(r.floor||'')}"></div><div class="field full"><label>連結</label><input class="pd-url" value="${esc(r.url||'')}"></div><div class="field full"><label>備註</label><input class="pd-note" value="${esc(r.note||'')}"></div></div><button type="button" class="tiny danger" onclick="this.closest('.plan-dept-row').remove()">刪除此店家</button></div>`).join('');
 }
 function addPlanDepartmentEditorRow(){const wrap=$('plan_department_editor');if(wrap)wrap.insertAdjacentHTML('beforeend',renderPlanDepartmentEditor([{name:'',floor:'',url:'',note:''}]));}
 function readPlanDepartmentEditor(){return [...document.querySelectorAll('#plan_department_editor .plan-dept-row')].map(row=>({name:row.querySelector('.pd-name').value,floor:row.querySelector('.pd-floor').value,url:row.querySelector('.pd-url').value,note:row.querySelector('.pd-note').value}));}
-function previewPlanImage(event){const file=event.target.files&&event.target.files[0];if(!file)return;compressImageFile(file,data=>{const img=$('plan_image_preview');img.src=data;img.style.display='block';img.dataset.newImage='1';delete img.dataset.removeImage;});}
-function clearPlanImage(){const img=$('plan_image_preview');if(img){img.src='';img.style.display='none';img.dataset.removeImage='1';delete img.dataset.newImage;}}
+let tempPlanImages=[];
+function renderPlanEditGrid(){
+  const grid=$('plan_images_grid');if(!grid)return;
+  grid.innerHTML=tempPlanImages.map((src,idx)=>`
+    <div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #dce6ef">
+      <img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block">
+      <button type="button" onclick="removePlanEditPhoto(${idx})" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(45,62,80,.78);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0">×</button>
+    </div>`).join('');
+}
+function removePlanEditPhoto(idx){tempPlanImages.splice(idx,1);renderPlanEditGrid();}
+function previewPlanImage(event){
+  const files=Array.from(event.target.files||[]);if(!files.length)return;
+  const remain=10-tempPlanImages.length;
+  if(remain<=0){alert('最多只能放 10 張照片喔！請先刪除舊照片再新增。');event.target.value='';return;}
+  const picked=files.slice(0,remain);
+  if(files.length>remain)alert(`最多只能放 10 張照片，已自動選取前 ${remain} 張。`);
+  picked.forEach(file=>{
+    compressImageFile(file,data=>{
+      if(tempPlanImages.length<10){tempPlanImages.push(data);renderPlanEditGrid();}
+    });
+  });
+  event.target.value='';
+}
 function editPlan(d,i){addPlan(d,i)}
 function removePlan(dayId,planId){
   if(!confirm('確定刪除這筆行程？'))return;
