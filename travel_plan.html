@@ -1514,7 +1514,7 @@ function addPlan(dayId,id=null){
   <div class="formgrid">
   <div class="field"><label>行程名稱</label><input id="f_title" value="${esc(old.title||'')}" placeholder="例如：逛百貨、吃午餐"></div>
   <div class="field"><label>行程類型</label><select id="f_type_select" onchange="document.getElementById('f_type_custom').value=this.value"><option>住宿</option><option>移動</option><option>逛街</option><option>吃飯</option><option>景點</option><option>其他</option></select><input id="f_type_custom" value="${esc(old.type||'')}" placeholder="或自訂類型"></div>
-  <div class="field"><label>日期（自動對應所屬天數）</label><input id="f_date" type="date" value="${esc(defaultPlanDate)}"></div>
+  <div class="field"><label>日期</label><input id="f_date" type="date" value="${esc(defaultPlanDate)}"></div>
   <div class="field"><label>開始 / 結束時間</label><div class="time-pair"><input id="f_start_time" type="time" value="${esc(old.startTime||old.time||'')}" aria-label="開始時間"><input id="f_end_time" type="time" value="${esc(old.endTime||'')}" aria-label="結束時間"></div></div>
   <div class="field full"><label>地點</label><input id="f_place" value="${esc(old.place||'')}" placeholder="地址或店名"></div>
   <div class="field full"><label>備註 / 其他資訊</label><textarea id="f_note">${esc(old.note||'')}</textarea></div>
