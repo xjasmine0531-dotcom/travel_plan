@@ -1380,7 +1380,7 @@ function planDetail(p,t){
       <div class="detail-row"><div class="detail-label">地點</div>${esc(it.place||'尚未填寫')}</div>
       <div class="detail-row"><div class="detail-label">備註／其他資訊</div>${esc(it.note||'尚未填寫').replace(/\n/g,'<br>')}</div>
       ${it.url?`<div class="detail-row"><div class="detail-label">相關連結</div><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.urlLabel || '開啟相關連結 ↗')}</a></div>`:''}
-      ${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length?`<div class="detail-row"><div class="detail-label">照片（${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length} 張）</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px">${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).map(src=>`<img src="${src}" alt="行程照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:pointer" onclick="window.open('${src}','_blank')">`).join('')}</div></div>`:''}
+      ${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length?`<div class="detail-row"><div class="detail-label">照片（${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length} 張）</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px">${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).map((src,idx)=>`<img src="${src}" alt="行程照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:pointer" onclick="openPhotoLightbox(this.parentElement,${idx})">`).join('')}</div></div>`:''}
       <div class="detail-row"><div class="detail-label">百貨／店家資料</div>${(it.departmentRows||[]).length?(it.departmentRows||[]).map(r=>`<div class="reference"><b>${esc(r.name||'未命名店家')}</b><div class="meta">${esc(r.floor||'')}${r.note?' · '+esc(r.note):''}</div>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">開啟 ↗</a>`:''}</div>`).join(''):'尚未新增百貨／店家資料'}</div>
     </div>`;
 }
@@ -1850,5 +1850,55 @@ initFirebase();
     spawnSparkles(e.clientX,e.clientY,isBtn?8:4);
   },{passive:true});
 })();
+/* 🔍 點擊照片全螢幕放大檢視器（支援左右切換張數） */
+let _lbPhotos = [], _lbIndex = 0;
+function openPhotoLightbox(containerOrList, idx=0){
+  if(Array.isArray(containerOrList)){
+    _lbPhotos = containerOrList;
+  }else if(containerOrList && containerOrList.querySelectorAll){
+    _lbPhotos = Array.from(containerOrList.querySelectorAll('img')).map(img=>img.src);
+  }
+  if(!_lbPhotos.length) return;
+  _lbIndex = Math.min(Math.max(0, idx), _lbPhotos.length - 1);
+
+  let box = document.getElementById('photoLightbox');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'photoLightbox';
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(18,24,32,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;backdrop-filter:blur(4px)';
+    box.onclick = e => { if(e.target === box) closePhotoLightbox(); };
+    box.innerHTML = `
+      <div style="position:fixed;top:max(16px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 18px;z-index:2;pointer-events:none">
+        <span id="lbCounter" style="color:#fff;font-size:13px;font-weight:700;background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px"></span>
+        <button type="button" onclick="closePhotoLightbox()" style="pointer-events:auto;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;font-size:20px;line-height:1;cursor:pointer">×</button>
+      </div>
+      <img id="lbImg" src="" style="max-width:94vw;max-height:80vh;object-fit:contain;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.45)">
+      <div id="lbNav" style="display:flex;gap:14px;margin-top:16px">
+        <button type="button" onclick="stepPhotoLightbox(-1)" style="padding:8px 16px;border-radius:999px;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:700;cursor:pointer">‹ 上一張</button>
+        <button type="button" onclick="stepPhotoLightbox(1)" style="padding:8px 16px;border-radius:999px;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:700;cursor:pointer">下一張 ›</button>
+      </div>
+    `;
+    document.body.appendChild(box);
+  }
+  box.style.display = 'flex';
+  renderPhotoLightbox();
+}
+function renderPhotoLightbox(){
+  const img = document.getElementById('lbImg');
+  const cnt = document.getElementById('lbCounter');
+  const nav = document.getElementById('lbNav');
+  if(img) img.src = _lbPhotos[_lbIndex] || '';
+  if(cnt) cnt.textContent = `${_lbIndex + 1} / ${_lbPhotos.length}`;
+  if(nav) nav.style.display = _lbPhotos.length > 1 ? 'flex' : 'none';
+}
+function stepPhotoLightbox(delta){
+  if(!_lbPhotos.length) return;
+  _lbIndex = (_lbIndex + delta + _lbPhotos.length) % _lbPhotos.length;
+  renderPhotoLightbox();
+}
+function closePhotoLightbox(){
+  const box = document.getElementById('photoLightbox');
+  if(box) box.style.display = 'none';
+}
 </script>
 </body></html>
