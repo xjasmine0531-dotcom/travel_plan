@@ -1371,7 +1371,7 @@ function dayDetail(p,t){
       </div>
     </div>`).join('');
   p.innerHTML=`
-    <div class="subpage-head"><button class="back" onclick="closeDay()">← 回到行程安排</button><h2>${esc(d.name||'天數')}</h2></div>
+    <div class="subpage-head"><button class="back" onclick="closeDay()">← 返回</button><h2>${esc(d.name||'天數')}</h2></div>
     <div class="day-tabs" role="tablist" aria-label="選擇旅程天數">${t.days.map((day,i)=>`<button type="button" role="tab" aria-selected="${day.id===d.id}" class="day-tab ${day.id===d.id?'active':''}" onclick="switchDay('${day.id}')">${esc(day.name||'第'+(i+1)+'天')}<small>DAY ${String(i+1).padStart(2,'0')}</small></button>`).join('')}</div>
     <div class="day-nav"><button type="button" onclick="${prev?`switchDay('${prev.id}')`:'return false'}" ${prev?'':'disabled'}>← 前一天</button><span class="meta">第 ${dayIndex+1} / ${t.days.length} 天</span><button type="button" onclick="${next?`switchDay('${next.id}')`:'return false'}" ${next?'':'disabled'}>後一天 →</button></div>
     <div class="day-swipe-hint">左右滑動頁面，或點選上方天數分頁切換</div>
@@ -1415,7 +1415,7 @@ function closePlanDetail(){activePlanId=null;renderPanel();}
 function planDetail(p,t){
   const d=t.days.find(x=>x.id===activeDayId),it=d?.items?.find(x=>x.id===activePlanId);
   if(!d||!it){activePlanId=null;return dayDetail(p,t);}
-  p.innerHTML=`<div class="subpage-head"><button class="back" onclick="closePlanDetail()">← 回到${esc(d.name||'當日行程')}</button><h2>${esc(it.title||'未命名行程')}</h2></div>
+  p.innerHTML=`<div class="subpage-head"><button class="back" onclick="closePlanDetail()">← 返回</button><h2>${esc(it.title||'未命名行程')}</h2></div>
     <div class="toolbar"><button class="primary" onclick="editPlan('${d.id}','${it.id}')">✎ 編輯行程</button><button type="button" class="softbtn danger" onclick="removePlan('${d.id}','${it.id}')">刪除行程</button></div>
     <div class="plan-detail">
       <div class="detail-row"><div class="detail-label">行程類型</div>${esc(it.type||'其他')}</div>
@@ -1480,7 +1480,7 @@ function editDay(id){
   const t=activeTrip(),d=t.days.find(x=>x.id===id);if(!d)return;
   showModal('編輯天數',`
     <div class="field"><label>選擇日期</label><input id="f_daydate" type="date" value="${esc(d.date||'')}" onchange="if(!$('f_dayname').dataset.edited)$('f_dayname').value=formatShortDate(this.value)"></div>
-    <div class="field"><label>天數顯示名稱（選日期會自動帶入，也可自訂）</label><input id="f_dayname" value="${esc(d.name||'')}" oninput="this.dataset.edited='1'"></div>
+    <div class="field"><label>天數顯示名稱（自動帶入日期/自訂）</label><input id="f_dayname" value="${esc(d.name||'')}" oninput="this.dataset.edited='1'"></div>
   `,()=>{
     const newDate=$('f_daydate').value;
     d.date=newDate;
@@ -1635,7 +1635,7 @@ function shopView(p,t){
   const imgs=getShopImages(o);
   const title=tab==='gift'?(o.name||'未填寫收禮人'):(o.name||'未命名項目');
   p.innerHTML=`
-    <div class="subpage-head"><button class="back" onclick="closeShop()">← 回到採購清單</button><h2>${esc(title)}</h2></div>
+    <div class="subpage-head"><button class="back" onclick="closeShop()">← 返回</button><h2>${esc(title)}</h2></div>
     <div class="toolbar">
       <button class="primary" onclick="shopMode='edit';renderPanel()">✎ 編輯項目</button>
       <button class="softbtn danger" onclick="deleteEntry('shopping','${o.id}','${tab}')">刪除項目</button>
