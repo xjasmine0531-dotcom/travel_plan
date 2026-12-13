@@ -1728,20 +1728,27 @@ async function showMySyncCodeModal(user) {
   modal.style.display = 'flex';
   const numEl = $('syncCodeNumText');
   numEl.textContent = '讀取中';
-  const userRef = db.collection('users').doc(user.uid);
-  const snap = await userRef.get();
-  let code = snap.exists && snap.data().syncCode ? snap.data().syncCode : null;
-  if (!code) {
-    code = String(Math.floor(100000 + Math.random() * 900000));
-    await userRef.set({ syncCode: code }, { merge: true });
+  try {
+    const userRef = db.collection('users').doc(user.uid);
+    const snap = await userRef.get();
+    let code = snap.exists && snap.data().syncCode ? snap.data().syncCode : null;
+    if (!code) {
+      code = String(Math.floor(100000 + Math.random() * 900000));
+      await userRef.set({ syncCode: code }, { merge: true });
+    }
+    await db.collection('syncCodes').doc(code).set({
+      uid: user.uid,
+      email: user.email || '',
+      displayName: user.displayName || '旅人',
+      updatedAt: Date.now()
+    }, { merge: true });
+    numEl.textContent = code;
+  } catch (err) {
+    console.error(err);
+    numEl.style.fontSize = '15px';
+    numEl.style.letterSpacing = '0px';
+    numEl.textContent = '權限不足：' + err.message;
   }
-  await db.collection('syncCodes').doc(code).set({
-    uid: user.uid,
-    email: user.email || '',
-    displayName: user.displayName || '旅人',
-    updatedAt: Date.now()
-  }, { merge: true });
-  numEl.textContent = code;
   $('copySyncCodeBtn').onclick = () => {
     navigator.clipboard.writeText(code).then(() => {
       $('copySyncCodeBtn').textContent = '✅ 已複製！去主畫面 APP 貼上吧';
