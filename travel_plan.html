@@ -1870,12 +1870,18 @@ function openPhotoLightbox(containerOrList, idx=0){
     box.innerHTML = `
       <div style="position:fixed;top:max(16px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 18px;z-index:3;pointer-events:none">
         <span id="lbCounter" style="color:#fff;font-size:13px;font-weight:700;background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px"></span>
-        <button type="button" onclick="closePhotoLightbox()" style="pointer-events:auto;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;font-size:20px;line-height:1;cursor:pointer">×</button>
+        <button type="button" onclick="closePhotoLightbox()" aria-label="關閉" style="pointer-events:auto;width:36px;height:36px;padding:0;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
       </div>
       <img id="lbImg" src="" style="max-width:86vw;max-height:82vh;object-fit:contain;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.45)">
       <div id="lbNav" style="position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;align-items:center;padding:0 12px;z-index:2;pointer-events:none">
-        <button type="button" onclick="stepPhotoLightbox(-1)" aria-label="上一張" style="pointer-events:auto;width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer">‹</button>
-        <button type="button" onclick="stepPhotoLightbox(1)" aria-label="下一張" style="pointer-events:auto;width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer">›</button>
+        <button type="button" onclick="stepPhotoLightbox(-1)" aria-label="上一張" style="pointer-events:auto;width:38px;height:38px;padding:0;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" onclick="stepPhotoLightbox(1)" aria-label="下一張" style="pointer-events:auto;width:38px;height:38px;padding:0;border-radius:50%;border:none;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
       </div>
     `;
     document.body.appendChild(box);
