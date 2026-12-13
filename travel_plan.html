@@ -1418,22 +1418,103 @@ function planDetail(p,t){
       <div class="detail-row"><div class="detail-label">百貨／店家資料</div>${(it.departmentRows||[]).length?(it.departmentRows||[]).map(r=>`<div class="reference"><b>${esc(r.name||'未命名店家')}</b><div class="meta">${esc(r.floor||'')}${r.note?' · '+esc(r.note):''}</div>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">開啟 ↗</a>`:''}</div>`).join(''):'尚未新增百貨／店家資料'}</div>
     </div>`;
 }
+function formatShortDate(dateStr){
+  if(!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [,m,d]=dateStr.split('-');
+  return `${Number(m)}/${Number(d)}`;
+}
+function addDaysToDateStr(dateStr,offset){
+  if(!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [y,m,d]=dateStr.split('-').map(Number);
+  const dt=new Date(y,m-1,d+offset);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function buildDaysFromRange(startStr,endStr){
+  if(!startStr || !/^\d{4}-\d{2}-\d{2}$/.test(startStr)) return [];
+  const end=(endStr && /^\d{4}-\d{2}-\d{2}$/.test(endStr) && endStr>=startStr)?endStr:startStr;
+  const list=[];
+  let cur=startStr,guard=0;
+  while(cur<=end && guard<60){
+    list.push({id:uid(),date:cur,name:formatShortDate(cur),items:[],departmentRows:[]});
+    cur=addDaysToDateStr(cur,1);
+    guard++;
+  }
+  return list;
+}
+function findOrCreateDayByDate(t,dateStr,fallbackDayId){
+  ensure(t,'days',[]);
+  if(!dateStr){
+    return t.days.find(x=>x.id===fallbackDayId) || t.days[0];
+  }
+  let target=t.days.find(x=>x.date===dateStr);
+  if(!target){
+    const currentDay=t.days.find(x=>x.id===fallbackDayId);
+    // 若目前所在天數尚未綁定任何日期（舊資料），直接將這天綁定該日期
+    if(currentDay && !currentDay.date && !(currentDay.items||[]).some(it=>it.date && it.date!==dateStr)){
+      currentDay.date=dateStr;
+      if(!currentDay.name || /^第\d+天$/.test(currentDay.name)) currentDay.name=formatShortDate(dateStr);
+      target=currentDay;
+    }else{
+      target={id:uid(),date:dateStr,name:formatShortDate(dateStr),items:[],departmentRows:[]};
+      t.days.push(target);
+      t.days.sort((a,b)=>{
+        if(a.date && b.date) return a.date.localeCompare(b.date);
+        if(a.date) return -1;
+        if(b.date) return 1;
+        return 0;
+      });
+    }
+  }
+  return target;
+}
 function editDay(id){
-  const d=activeTrip().days.find(x=>x.id===id);if(!d)return;
-  showModal('編輯天數',`<div class="field"><label>天數名稱</label><input id="f_dayname" value="${esc(d.name||'')}"></div>`,()=>{
-    d.name=$('f_dayname').value||'未命名天數';persist();renderPanel();
+  const t=activeTrip(),d=t.days.find(x=>x.id===id);if(!d)return;
+  showModal('編輯天數',`
+    <div class="field"><label>選擇日期</label><input id="f_daydate" type="date" value="${esc(d.date||'')}" onchange="if(!$('f_dayname').dataset.edited)$('f_dayname').value=formatShortDate(this.value)"></div>
+    <div class="field"><label>天數顯示名稱（選日期會自動帶入，也可自訂）</label><input id="f_dayname" value="${esc(d.name||'')}" oninput="this.dataset.edited='1'"></div>
+  `,()=>{
+    const newDate=$('f_daydate').value;
+    d.date=newDate;
+    d.name=$('f_dayname').value.trim() || formatShortDate(newDate) || '未命名天數';
+    if(newDate){
+      (d.items||[]).forEach(it=>{ if(!it.date) it.date=newDate; });
+      t.days.sort((a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99'));
+    }
+    persist();renderPanel();
   });
 }
-function addDay(){let t=activeTrip();let d={id:uid(),name:'第'+(t.days.length+1)+'天',items:[],departmentRows:[]};t.days.push(d);activeDayId=d.id;persist();renderPanel()}
+function addDay(){
+  const t=activeTrip();ensure(t,'days',[]);
+  const lastWithDate=[...t.days].reverse().find(x=>x.date);
+  const defaultDate=lastWithDate?addDaysToDateStr(lastWithDate.date,1):(t.start||'');
+  showModal('新增天數',`
+    <div class="field"><label>選擇日期</label><input id="f_daydate" type="date" value="${esc(defaultDate)}" onchange="if(!$('f_dayname').dataset.edited)$('f_dayname').value=formatShortDate(this.value)"></div>
+    <div class="field"><label>天數顯示名稱（選日期會自動帶入，也可自訂）</label><input id="f_dayname" value="${esc(formatShortDate(defaultDate)||('第'+(t.days.length+1)+'天'))}" oninput="this.dataset.edited='1'"></div>
+  `,()=>{
+    const newDate=$('f_daydate').value;
+    if(newDate){
+      const exist=t.days.find(x=>x.date===newDate);
+      if(exist){
+        alert(`已經有 ${formatShortDate(newDate)} 這一天囉，已為你切換過去！`);
+        activeDayId=exist.id;renderPanel();return;
+      }
+    }
+    const d={id:uid(),date:newDate,name:$('f_dayname').value.trim()||formatShortDate(newDate)||('第'+(t.days.length+1)+'天'),items:[],departmentRows:[]};
+    t.days.push(d);
+    if(newDate) t.days.sort((a,b)=>(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99'));
+    activeDayId=d.id;persist();renderPanel();
+  });
+}
 function removeDay(id){if(!confirm('確定刪除這一天和裡面的行程？'))return;let t=activeTrip();t.days=t.days.filter(x=>String(x.id)!==String(id));activeDayId=null;activePlanId=null;persist();renderPanel()}
 function addPlan(dayId,id=null){
   let t=activeTrip(),d=t.days.find(x=>x.id===dayId),old=d.items.find(x=>x.id===id)||{};
+  const defaultPlanDate=old.date || d.date || t.start || '';
   tempPlanImages = Array.isArray(old.images) && old.images.length ? [...old.images] : (old.image ? [old.image] : []);
   showModal(id?'編輯行程':'新增行程',`
   <div class="formgrid">
   <div class="field"><label>行程名稱</label><input id="f_title" value="${esc(old.title||'')}" placeholder="例如：逛百貨、吃午餐"></div>
   <div class="field"><label>行程類型</label><select id="f_type_select" onchange="document.getElementById('f_type_custom').value=this.value"><option>住宿</option><option>移動</option><option>逛街</option><option>吃飯</option><option>景點</option><option>其他</option></select><input id="f_type_custom" value="${esc(old.type||'')}" placeholder="或自訂類型"></div>
-  <div class="field"><label>日期</label><input id="f_date" type="date" value="${esc(old.date||'')}"></div>
+  <div class="field"><label>日期（自動對應所屬天數）</label><input id="f_date" type="date" value="${esc(defaultPlanDate)}"></div>
   <div class="field"><label>開始 / 結束時間</label><div class="time-pair"><input id="f_start_time" type="time" value="${esc(old.startTime||old.time||'')}" aria-label="開始時間"><input id="f_end_time" type="time" value="${esc(old.endTime||'')}" aria-label="結束時間"></div></div>
   <div class="field full"><label>地點</label><input id="f_place" value="${esc(old.place||'')}" placeholder="地址或店名"></div>
   <div class="field full"><label>備註 / 其他資訊</label><textarea id="f_note">${esc(old.note||'')}</textarea></div>
@@ -1446,11 +1527,22 @@ function addPlan(dayId,id=null){
   </div>
   <div class="field full"><label>百貨 / 店家資料（可新增多筆）</label><div id="plan_department_editor">${renderPlanDepartmentEditor(old.departmentRows||[])}</div><button type="button" class="softbtn" style="margin-top:8px" onclick="addPlanDepartmentEditorRow()">+ 新增店家資料</button></div>
   </div>`,()=>{
-    const item={id:old.id||uid(),title:$('f_title').value,type:$('f_type_custom').value.trim()||$('f_type_select').value,date:$('f_date').value,startTime:$('f_start_time').value,endTime:$('f_end_time').value,place:$('f_place').value,note:$('f_note').value,url:$('f_url').value.trim(),urlLabel:$('f_url_label').value.trim()};
+    const pickedDate=$('f_date').value;
+    const item={id:old.id||uid(),title:$('f_title').value,type:$('f_type_custom').value.trim()||$('f_type_select').value,date:pickedDate,startTime:$('f_start_time').value,endTime:$('f_end_time').value,place:$('f_place').value,note:$('f_note').value,url:$('f_url').value.trim(),urlLabel:$('f_url_label').value.trim()};
     item.images=[...tempPlanImages].slice(0,10);
     item.image=item.images[0]||'';
     item.departmentRows=readPlanDepartmentEditor();
-    if(id)Object.assign(old,item);else d.items.push(item);
+    const targetDay=findOrCreateDayByDate(t,pickedDate,dayId);
+    if(id){
+      Object.assign(old,item);
+      if(targetDay && targetDay.id!==d.id){
+        d.items=d.items.filter(x=>x.id!==old.id);
+        targetDay.items.push(old);
+      }
+    }else{
+      targetDay.items.push(item);
+    }
+    if(targetDay) activeDayId=targetDay.id;
     persist();activePlanId=null;renderPanel();
   });
   $('f_type_select').value=['住宿','移動','逛街','吃飯','景點','其他'].includes(old.type)?old.type:'其他';
@@ -1692,7 +1784,7 @@ function cellUpdate(kind,id,key,val){let x=activeTrip()[kind].find(x=>x.id===id)
 function showModal(title,body,save){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalbg').style.display='flex';modalSave=save}
 function closeModal(){const tb=document.querySelector('#modalbg .toolbar');if(tb)tb.style.display='';$('modalbg').style.display='none';modalSave=null}
 function saveModal(){if(modalSave)modalSave();closeModal()}
-function newTrip(){showModal('新增旅程',`<div class="formgrid"><div class="field"><label>旅程名稱</label><input id="f_name" placeholder="例如：首爾小旅行"></div><div class="field"><label>封面小圖示（emoji）</label><input id="f_emoji" value="🌷"></div><div class="field full"><label>目的地</label><input id="f_place" placeholder="例如：韓國・首爾"></div><div class="field"><label>開始日期</label><input id="f_start" type="date"></div><div class="field"><label>結束日期</label><input id="f_end" type="date"></div></div>`,()=>{let t={id:uid(),name:$('f_name').value||'未命名旅程',emoji:$('f_emoji').value,place:$('f_place').value,start:$('f_start').value,end:$('f_end').value,ownerUid:currentUser?currentUser.uid:'',joinedUids:currentUser?[currentUser.uid]:[],maxMembers:4,members:[],expenses:[],currency:'TWD',days:[],refs:[],shopping:{buy:[],gift:[]},luggage:[],emergency:[],notes:{todo:[],flight:[],watch:[]}};trips.unshift(t);persist(t);page=0;openTrip(t.id)})}
+function newTrip(){showModal('新增旅程',`<div class="formgrid"><div class="field"><label>旅程名稱</label><input id="f_name" placeholder="例如：＿＿小旅行"></div><div class="field"><label>封面小圖示（emoji）</label><input id="f_emoji" value="🌷"></div><div class="field full"><label>目的地</label></div><div class="field"><label>開始日期</label><input id="f_start" type="date"></div><div class="field"><label>結束日期</label><input id="f_end" type="date"></div></div>`,()=>{const s=$('f_start').value,e=$('f_end').value;const autoDays=buildDaysFromRange(s,e);let t={id:uid(),name:$('f_name').value||'未命名旅程',emoji:$('f_emoji').value,place:$('f_place').value,start:s,end:e,ownerUid:currentUser?currentUser.uid:'',joinedUids:currentUser?[currentUser.uid]:[],maxMembers:4,members:[],expenses:[],currency:'TWD',days:autoDays,refs:[],shopping:{buy:[],gift:[]},luggage:[],emergency:[],notes:{todo:[],flight:[],watch:[]}};trips.unshift(t);persist(t);page=0;openTrip(t.id)})}
 function editTrip(){let t=activeTrip();showModal('編輯旅程',`<div class="formgrid"><div class="field"><label>旅程名稱</label><input id="f_name" value="${esc(t.name)}"></div><div class="field"><label>封面小圖示</label><input id="f_emoji" value="${esc(t.emoji||'🌷')}"></div><div class="field full"><label>目的地</label><input id="f_place" value="${esc(t.place||'')}"></div><div class="field"><label>開始日期</label><input id="f_start" type="date" value="${esc(t.start||'')}"></div><div class="field"><label>結束日期</label><input id="f_end" type="date" value="${esc(t.end||'')}"></div></div>`,()=>{t.name=$('f_name').value;t.emoji=$('f_emoji').value;t.place=$('f_place').value;t.start=$('f_start').value;t.end=$('f_end').value;persist();renderWorkspace()})}
 function deleteTrip(){
   const t=activeTrip();
