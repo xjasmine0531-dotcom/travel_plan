@@ -219,6 +219,15 @@ td a,
   text-decoration: underline;
   word-break: break-all;
 }
+.em-list{display:flex;flex-direction:column;gap:10px}
+.em-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.em-top{display:flex;align-items:center;gap:8px}
+.em-name{flex:1;min-width:0;font-weight:700;font-size:15px}
+.em-row{display:flex;align-items:center;gap:8px}
+.em-phone{flex:1;min-width:0}
+.em-call{flex:0 0 auto;padding:6px 12px;border-radius:999px;background:#eef4ff;color:#1d4ed8;font-size:13px;font-weight:700;text-decoration:none}
+.em-note-wrap{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:13px}
+.em-note{flex:1;min-width:0;word-break:break-word;line-height:1.45}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -2112,7 +2121,28 @@ function compressImageFile(file, done) {
 function luggage(p,t){ensure(t,'luggage',[]);p.innerHTML=heading('行李清單','分類可以自己改，打包進度一眼掌握。','<button class="primary" onclick="addLuggage()">＋ 新增物品</button>')+t.luggage.map(x=>`<div class="listrow ${x.done?'done':''}"><input class="check" type="checkbox" ${x.done?'checked':''} onchange="toggleEntry('luggage','${x.id}',this.checked)"><div><div class="rowtitle">${esc(x.name)}</div><div class="rowmeta">${esc(x.category||'未分類')} ${x.note?'・'+esc(x.note):''}</div></div><div><button class="tiny" onclick="editLuggage('${x.id}')">編輯</button> <button type="button" class="tiny danger" onclick="deleteEntry('luggage','${x.id}')">×</button></div></div>`).join('')||'<div class="empty">還沒有行李項目</div>';}
 function addLuggage(id){let t=activeTrip(),o=t.luggage.find(x=>x.id===id)||{};showModal('行李項目',`<div class="field"><label>物品名稱</label><input id="f_name" value="${esc(o.name||'')}"></div><div class="field"><label>分類（可自行輸入或選擇）</label><input id="f_category" list="categories" value="${esc(o.category||'')}"><datalist id="categories"><option>衣物</option><option>盥洗用品</option><option>3C 電子</option><option>證件票券</option><option>藥品</option><option>化妝保養</option><option>其他</option></datalist></div><div class="field"><label>備註</label><textarea id="f_note">${esc(o.note||'')}</textarea></div>`,()=>{let x={id:o.id||uid(),name:$('f_name').value,category:$('f_category').value,note:$('f_note').value,done:o.done||false};if(id)Object.assign(o,x);else t.luggage.push(x);persist();renderPanel()})}function editLuggage(id){addLuggage(id)}
 function linkify(text){const safe=esc(text||'');return safe.replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);}
-function emergency(p,t){ensure(t,'emergency',[]);p.innerHTML=heading('緊急號碼','把重要聯絡方式放在容易找到的地方。','<button class="primary" onclick="addEmergency()">＋ 新增聯絡資訊</button>')+`<table class="emergency-table"><thead><tr><th>名稱／單位</th><th>電話</th><th>備註</th><th></th></tr></thead><tbody>${t.emergency.map(x=>`<tr><td><textarea rows="1" class="inline-edit" style="border:0;background:transparent;padding:0;resize:none;width:100%" onchange="cellUpdate('emergency','${x.id}','name',this.value)">${esc(x.name||'')}</textarea></td><td><input value="${esc(x.phone||'')}" onchange="cellUpdate('emergency','${x.id}','phone',this.value)"></td><td>${(x.note||'').includes('http')?`<div class="note-link-view" style="font-size:13px;line-height:1.4;word-break:break-all">${linkify(x.note)} <button type="button" class="tiny" style="margin-left:4px" onclick="editEmergencyNote('${x.id}')">✎</button></div>`:`<input value="${esc(x.note||'')}" placeholder="可貼上網址" onchange="cellUpdate('emergency','${x.id}','note',this.value);renderPanel()">`}</td><td><button type="button" class="tiny danger" onclick="deleteEntry('emergency','${x.id}')">×</button></td></tr>`).join('')}</tbody></table>`}
+function emergency(p,t){
+  ensure(t,'emergency',[]);
+  const rows=t.emergency.map(x=>{
+    const phoneClean=(x.phone||'').replace(/[^+\d]/g,'');
+    const noteHtml=x.note?linkify(x.note).replace(/\n/g,'<br>'):'<span style="color:#999">無備註</span>';
+    return `<div class="em-card">
+      <div class="em-top">
+        <input class="em-name" value="${esc(x.name||'')}" placeholder="名稱／單位" onchange="cellUpdate('emergency','${x.id}','name',this.value)">
+        <button type="button" class="tiny danger" onclick="deleteEntry('emergency','${x.id}')">×</button>
+      </div>
+      <div class="em-row">
+        <input class="em-phone" value="${esc(x.phone||'')}" placeholder="電話" onchange="cellUpdate('emergency','${x.id}','phone',this.value);renderPanel()">
+        ${phoneClean?`<a class="em-call" href="tel:${phoneClean}">撥號</a>`:''}
+      </div>
+      <div class="em-note-wrap">
+        <div class="em-note">${noteHtml}</div>
+        <button type="button" class="tiny" onclick="editEmergencyNote('${x.id}')">改備註</button>
+      </div>
+    </div>`;
+  }).join('')||'<div class="empty">尚未新增緊急號碼。</div>';
+  p.innerHTML=heading('緊急號碼','把重要聯絡方式放在容易找到的地方。','<button class="primary" onclick="addEmergency()">＋ 新增聯絡資訊</button>')+`<div class="em-list">${rows}</div>`;
+}
 function editEmergencyNote(id){const t=activeTrip(),x=(t.emergency||[]).find(r=>String(r.id)===String(id));if(!x)return;const val=prompt('編輯備註（網址會自動轉為超連結）：',x.note||'');if(val===null)return;x.note=val.trim();persist(t);renderPanel();}function addEmergency(){let t=activeTrip();t.emergency.push({id:uid(),name:'',phone:'',note:''});persist();renderPanel()}
 function notes(p,t){ensure(t,'notes',{todo:[],flight:[],watch:[]});let n=t.notes;p.innerHTML=heading('注意事項','旅行前的提醒集中管理，完成的事項會自動淡化。')+`<h3>☑️ 代辦事項 <button class="tiny" onclick="addTodo()">＋ 新增</button></h3>${n.todo.map(x=>`<div class="listrow ${x.done?'done':''}"><input class="check" type="checkbox" ${x.done?'checked':''} onchange="toggleEntry('todo','${x.id}',this.checked)"><div><div class="rowtitle">${esc(x.title)}</div>${x.note?`<div class="rowmeta">${esc(x.note)}</div>`:''}</div><button class="tiny" onclick="editTodo('${x.id}')">編輯</button></div>`).join('')||'<div class="empty">目前沒有待辦事項</div>'}<hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>🎫 交通資訊 <button class="tiny" onclick="addFlight()">＋ 新增資訊</button></h3>${n.flight.map(x=>`<div class="reference"><b>${esc(x.title)}</b><div class="meta">${esc(x.detail)}</div>${(x.images&&x.images.length)?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0">${x.images.map(src=>`<img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" alt="交通照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #dce6ef;cursor:pointer">`).join('')}</div>`:''}${x.url?`<a href="${esc(x.url)}" target="_blank">查看資訊 ↗</a> `:''}<button class="tiny" onclick="editFlight('${x.id}')">編輯</button> <button type="button" class="tiny danger" onclick="deleteEntry('flight','${x.id}')">刪除</button></div>`).join('')||'<div class="empty">尚未新增</div>'}`}
 function addTodo(id){let n=activeTrip().notes,o=n.todo.find(x=>x.id===id)||{};showModal('代辦事項',`<div class="field"><label>事項</label><input id="f_title" value="${esc(o.title||'')}"></div><div class="field"><label>備註</label><textarea id="f_note">${esc(o.note||'')}</textarea></div>`,()=>{let x={id:o.id||uid(),title:$('f_title').value,note:$('f_note').value,done:o.done||false};if(id)Object.assign(o,x);else n.todo.push(x);persist();renderPanel()})}function editTodo(id){addTodo(id)}
