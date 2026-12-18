@@ -236,16 +236,25 @@ function syncSharedTrip(t){
   sharedWriteTimers[t.id]=setTimeout(async()=>{
     try{
       const payload=JSON.parse(JSON.stringify(t));
+      const approxBytes=new Blob([JSON.stringify(payload)]).size;
+      if(approxBytes > 950000){
+        delete sharedWriteTimers[t.id];
+        const s=$('syncStatus'); if(s)s.textContent='⚠ 容量已滿';
+        alert(`這趟旅程的照片總容量已達約 ${(approxBytes/1024).toFixed(0)}KB（接近 1MB 上限），暫時無法同步到雲端！\n資料仍保留在這台手機裡，建議刪減 1～2 張較舊的照片再試。`);
+        return;
+      }
       payload.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
       await db.collection('sharedTrips').doc(t.id).set(payload,{merge:true});
       const s=$('syncStatus'); if(s)s.textContent='☁ 共享已同步';
     }catch(err){
       console.error(err);
       const s=$('syncStatus'); if(s)s.textContent='共享同步失敗';
+      alert('雲端儲存失敗（本機資料仍保留）：'+err.message);
+    }finally{
+      delete sharedWriteTimers[t.id];
     }
   },450);
 }
-
 function listenSharedTrip(tripId){
   if(!db || sharedUnsubscribers[tripId]) return;
   sharedUnsubscribers[tripId]=db.collection('sharedTrips').doc(tripId).onSnapshot(doc=>{
@@ -1911,10 +1920,10 @@ function compressImageFile(file,done){
   reader.onload=()=>{
     const image=new Image();
     image.onload=()=>{
-      const max=640,scale=Math.min(1,max/Math.max(image.width,image.height));
+      const max=480,scale=Math.min(1,max/Math.max(image.width,image.height));
       const canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
       canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-      done(canvas.toDataURL('image/jpeg',0.58));
+      done(canvas.toDataURL('image/jpeg',0.5));
     };
     image.onerror=()=>alert('圖片讀取失敗，請換一張圖片。');
     image.src=reader.result;
