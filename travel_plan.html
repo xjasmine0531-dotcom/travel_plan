@@ -542,6 +542,7 @@ function renderPanel(){
 function heading(title,desc,actions=''){return `<h2>${title}</h2><p class="hint">${desc}</p><div class="toolbar">${actions}</div>`}
 
 /* 共享旅程管理彈窗 */
+/* 共享旅程管理彈窗（顯示已加入名單＋管理員移除成員＋更改人數上限） */
 function openShareModal(){
   if(!currentUser){
     alert('請先點右上角「Google 登入／同步」登入帳號，才能開啟多人即時共享旅程功能！');
@@ -550,20 +551,47 @@ function openShareModal(){
   const t=activeTrip();
   ensure(t,'members',[]);
   ensure(t,'joinedUids',[currentUser.uid]);
+  ensure(t,'memberProfiles',{});
   if(!t.ownerUid) t.ownerUid=currentUser.uid;
   const isOwner=t.ownerUid===currentUser.uid;
   const maxM=Number(t.maxMembers)||4;
   const shareUrl=`${location.origin}${location.pathname}?share=${t.id}`;
+
+  const memberListHtml = (t.joinedUids||[]).map(uidStr=>{
+    const isCreator = uidStr === t.ownerUid;
+    const displayName = (t.memberProfiles && t.memberProfiles[uidStr])
+      || (uidStr === currentUser.uid ? (currentUser.displayName || currentUser.email?.split('@')[0] || '我') : `成員 (${uidStr.slice(0,5)})`);
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e1e7ee;border-radius:11px;background:#fff;margin-top:6px">
+        <div style="min-width:0;flex:1">
+          <span style="font-weight:700;font-size:13.5px;color:#526b7a">${esc(displayName)}</span>
+          ${isCreator?'<span style="font-size:11px;background:#dce6f0;color:#526b7a;padding:2px 7px;border-radius:8px;margin-left:6px;font-weight:700">建立者</span>':''}
+        </div>
+        ${(isOwner && !isCreator) ? `<button type="button" class="tiny danger" onclick="removeSharedMember('${uidStr}')">移除</button>` : ''}
+      </div>
+    `;
+  }).join('');
+
   showModal('🤝 多人即時共享旅程',`
     <div class="split-box">
-      <div style="font-weight:800;margin-bottom:6px">共享狀態：${t.shared?'✅ 已開啟即時共享':'⚪ 尚未開啟（僅自己可見）'}</div>
-      <div class="meta">目前已加入：${t.joinedUids.length} / ${maxM} 人</div>
+      <div style="font-weight:800;margin-bottom:4px">共享狀態：${t.shared?'✅ 已開啟即時共享':'⚪ 尚未開啟（僅自己可見）'}</div>
+      <div class="meta">目前已加入：${(t.joinedUids||[]).length} / ${maxM} 人</div>
+
+      <div style="margin-top:12px">
+        <label style="font-size:12px;color:#8798aa;font-weight:700">👥 已加入成員</label>
+        <div id="shared_member_list">${memberListHtml || '<div class="meta" style="margin-top:4px">目前只有你</div>'}</div>
+      </div>
+
       ${isOwner?`
-      <div class="field" style="margin-top:12px">
+      <div class="field" style="margin-top:14px">
         <label>管理員設定：最多允許幾人一起共享（含你自己）</label>
-        <input id="f_max_members" type="number" min="2" max="20" value="${maxM}">
-      </div>`:`<div class="meta" style="margin-top:8px">※ 共享人數上限由建立者管理（上限 ${maxM} 人）</div>`}
-      <div class="field" style="margin-top:10px">
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="f_max_members" type="number" min="${Math.max(2,(t.joinedUids||[]).length)}" max="20" value="${maxM}" style="flex:1">
+          <button type="button" class="softbtn" style="white-space:nowrap" onclick="saveMaxMembersOnly()">更新人數</button>
+        </div>
+      </div>`:`<div class="meta" style="margin-top:10px">※ 共享人數上限由建立者管理（上限 ${maxM} 人）</div>`}
+
+      <div class="field" style="margin-top:12px">
         <label>專屬邀請連結（傳給旅伴點開登入即可加入）</label>
         <input id="f_share_url" readonly value="${esc(shareUrl)}" onclick="this.select()">
       </div>
@@ -574,7 +602,7 @@ function openShareModal(){
     <div class="meta">開啟共享後，你和旅伴在這裡修改行程、採購清單與分帳都會即時同步！</div>
   `,()=>{
     if(isOwner && $('f_max_members')){
-      t.maxMembers=Math.max(2,Math.min(20,Number($('f_max_members').value)||4));
+      t.maxMembers=Math.max(2,(t.joinedUids||[]).length,Math.min(20,Number($('f_max_members').value)||4));
     }
     t.shared=true;
     listenSharedTrip(t.id);
@@ -582,16 +610,54 @@ function openShareModal(){
     renderWorkspace();
   });
 }
+
+function saveMaxMembersOnly(){
+  const t=activeTrip();
+  if(!t) return;
+  const isOwner=!t.ownerUid || !currentUser || t.ownerUid===currentUser.uid;
+  if(!isOwner) return;
+  const curCount=(t.joinedUids||[]).length;
+  const nextMax=Math.max(2,curCount,Math.min(20,Number($('f_max_members')?.value)||4));
+  t.maxMembers=nextMax;
+  if($('f_max_members')) $('f_max_members').value=nextMax;
+  persist(t);
+  renderWorkspace();
+  openShareModal();
+  alert(`已更新共享人數上限為 ${nextMax} 人！`);
+}
+
+function removeSharedMember(targetUid){
+  const t=activeTrip();
+  if(!t) return;
+  const isOwner=!t.ownerUid || !currentUser || t.ownerUid===currentUser.uid;
+  if(!isOwner){ alert('只有旅程建立者可以移除成員喔！'); return; }
+  if(targetUid===t.ownerUid){ alert('不能移除建立者自己喔！'); return; }
+  const targetName=(t.memberProfiles && t.memberProfiles[targetUid]) || '這位成員';
+  if(!confirm(`確定要將「${targetName}」移出共享旅程嗎？`)) return;
+
+  t.joinedUids=(t.joinedUids||[]).filter(id=>id!==targetUid);
+  if(t.memberProfiles && t.memberProfiles[targetUid]){
+    const removedName=t.memberProfiles[targetUid];
+    delete t.memberProfiles[targetUid];
+    t.members=(t.members||[]).filter(m=>m!==removedName);
+  }
+  persist(t);
+  renderWorkspace();
+  openShareModal();
+}
+
 function enableAndCopyShare(){
   const t=activeTrip();
-  if($('f_max_members')) t.maxMembers=Math.max(2,Math.min(20,Number($('f_max_members').value)||4));
+  if($('f_max_members')){
+    t.maxMembers=Math.max(2,(t.joinedUids||[]).length,Math.min(20,Number($('f_max_members').value)||4));
+  }
   t.shared=true;
   if(!t.ownerUid && currentUser) t.ownerUid=currentUser.uid;
   if(!Array.isArray(t.joinedUids)) t.joinedUids=currentUser?[currentUser.uid]:[];
   listenSharedTrip(t.id);
   persist(t);
   const url=$('f_share_url')?.value || `${location.origin}${location.pathname}?share=${t.id}`;
-  navigator.clipboard?.writeText(url).then(()=>alert('已開啟即時共享，並複製邀請連結！快傳給旅伴吧～')).catch(()=>alert('已開啟共享！請複製上方連結傳給旅伴：'+url));
+  navigator.clipboard?.writeText(url).then(()=>alert('已開啟即時共享，並複製邀請連結！')).catch(()=>alert('已開啟共享！請複製上方連結傳給旅伴：'+url));
   renderWorkspace();
 }
 
