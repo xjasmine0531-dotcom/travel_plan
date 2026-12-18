@@ -167,36 +167,7 @@ header, .topbar, .app-header, .hero{
   min-width: 0 !important;
   flex: 1 1 auto !important;
 }
-/* 極簡拖拉把手與拖曳效果 */
-.drag-handle {
-  touch-action: none;
-  cursor: grab;
-  color: #9aa7b8;
-  font-size: 16px;
-  padding: 6px 12px 6px 2px;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-}
-.drag-handle:active { cursor: grabbing; }
-.drag-item {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-/* 拖曳中：明顯浮起、淺霧藍底色、虛線邊框，並關掉 transition 讓移動超跟手 */
-.drag-item.dragging {
-  opacity: 0.96 !important;
-  background: #f0f5fa !important;
-  border: 2px dashed #7f9bb8 !important;
-  box-shadow: 0 12px 26px rgba(62, 82, 102, 0.22) !important;
-  transition: none !important;
-  z-index: 50;
-  position: relative;
-}
+
 input, textarea, select {
   user-select: text !important;
   -webkit-user-select: text !important;
@@ -1833,33 +1804,39 @@ function getShopImages(o){
 function shopping(p,t){
   ensure(t,'shopping',{buy:[],gift:[]});let s=t.shopping;
   const tab=t.shopTab||'buy';
-  p.innerHTML=heading('採購清單','點選項目查看照片與完整資訊，按住左側 ⋮⋮ 可拖拉排序。')+
+  p.innerHTML=heading('採購清單','點選項目查看照片與完整資訊，可使用右側按鈕調整順序。')+
   `<div class="toolbar"><button class="softbtn ${tab!=='gift'?'primary':''}" onclick="activeTrip().shopTab='buy';activeShopId=null;shopMode='view';renderPanel()">🛒 購買清單</button><button class="softbtn ${tab==='gift'?'primary':''}" onclick="activeTrip().shopTab='gift';activeShopId=null;shopMode='view';renderPanel()">🎁 伴手禮</button><button class="primary" onclick="addShop()">＋ 新增項目</button></div>`+
   `<div id="shopDragList">${renderShopRows(s[tab],tab)}</div>`;
-
-  // 啟動拖拉排序（拖完自動存檔並提示）
-  const wrap = document.getElementById('shopDragList');
-  if(wrap && s[tab] && s[tab].length > 1){
-    enableDragSort(wrap, s[tab], () => {
-  dragLockUntil = Date.now() + 10000;
-  persist(t);
-  showToast('已更新順序 ✓');
-});
-  }
 }
 function renderShopRows(rows,tab){
-  return rows.map(x=>{
+  return rows.map((x,i)=>{
     const imgs=getShopImages(x);
-    return `<div class="shop-detail drag-item" data-id="${x.id}" onclick="openShop('${x.id}','${tab}')">
+    return `<div class="shop-detail" data-id="${x.id}" onclick="openShop('${x.id}','${tab}')">
       <div class="day-card-head" style="align-items:center">
-        <span class="drag-handle" title="按住拖拉排序" onclick="event.stopPropagation()">⋮⋮</span>
         <div class="rowtitle" style="flex:1;min-width:0">${tab==='gift'?'★ '+esc(x.name||'未填寫收禮人')+'｜內容物：'+esc(x.content||'未填寫'):esc(x.name||'未命名項目')}</div>
-        <span class="tiny">查看 ↗</span>
+        <div class="item-actions" onclick="event.stopPropagation()">
+          <button type="button" class="tiny" onclick="moveShop('${tab}','${x.id}',-1)" ${i===0?'disabled':''}>↑ 上移</button>
+          <button type="button" class="tiny" onclick="moveShop('${tab}','${x.id}',1)" ${i===rows.length-1?'disabled':''}>↓ 下移</button>
+          <span class="tiny" onclick="openShop('${x.id}','${tab}')">查看 ↗</span>
+        </div>
       </div>
-      <div class="rowmeta" style="padding-left:24px">${esc(x.place||'')}${x.note?' · '+esc(x.note):''}${imgs.length?` · 📷 ${imgs.length}張`:''}</div>
-      ${x.url?`<div style="margin-top:6px;padding-left:24px"><a href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(x.urlLabel||'開啟相關連結 ↗')}</a></div>`:''}
+      <div class="rowmeta">${esc(x.place||'')}${x.note?' · '+esc(x.note):''}${imgs.length?` · 📷 ${imgs.length}張`:''}</div>
+      ${x.url?`<div style="margin-top:6px"><a href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(x.urlLabel||'開啟相關連結 ↗')}</a></div>`:''}
     </div>`;
   }).join('')||'<div class="empty">清單空空的，等你來填滿。</div>';
+}
+  function moveShop(tab, id, delta){
+  const t = activeTrip();
+  if(!t || !t.shopping || !Array.isArray(t.shopping[tab])) return;
+  const rows = t.shopping[tab];
+  const i = rows.findIndex(x => String(x.id) === String(id));
+  const j = i + delta;
+  if(i < 0 || j < 0 || j >= rows.length) return;
+  [rows[i], rows[j]] = [rows[j], rows[i]];
+  dragLockUntil = Date.now() + 10000;
+  persist(t);
+  renderPanel();
+  showToast('已更新順序 ✓');
 }
 function openShop(id,tab){activeTrip().shopTab=tab;activeShopId=id;shopMode='view';renderPanel()}
 function closeShop(){activeShopId=null;shopMode='view';renderPanel()}
@@ -2470,135 +2447,5 @@ document.addEventListener('click', function(e){
   const idx = Math.max(0, group.indexOf(img));
   openPhotoLightbox(group.map(el => el.src), idx);
 });
-// 綁定列表拖拉排序（iOS Safari 觸控 + 電腦滑鼠 順暢加強版）
-// 綁定列表拖拉排序（完全跟手、無磁吸跳動、iOS Safari 觸控 + 電腦滑鼠雙支援）
-function enableDragSort(container, listRef, onDone) {
-  if (!container || !Array.isArray(listRef)) return;
-  if (container.dataset.dragBound === '1') return;
-  container.dataset.dragBound = '1';
-
-  let draggingEl = null;
-  let startY = 0;
-  let baseTop = 0;
-  let activePointerType = null;
-
-  const clearDragStyles = (el) => {
-    if (!el) return;
-    el.classList.remove('dragging');
-    el.style.transition = '';
-    el.style.transform = '';
-    el.style.zIndex = '';
-    el.style.position = '';
-    delete el.dataset.justDragged;
-  };
-
-  const startDrag = (handle, clientY, type) => {
-    if (draggingEl) clearDragStyles(draggingEl);
-    draggingEl = handle.closest('.drag-item');
-    if (!draggingEl) return;
-    activePointerType = type;
-    startY = clientY;
-    baseTop = draggingEl.getBoundingClientRect().top;
-    draggingEl.classList.add('dragging');
-    draggingEl.style.transition = 'none';
-    draggingEl.style.zIndex = '50';
-    draggingEl.style.position = 'relative';
-    draggingEl.dataset.justDragged = '1';
-    if (navigator.vibrate) navigator.vibrate(10);
-  };
-
-  const moveDrag = (clientY) => {
-    if (!draggingEl) return;
-    const curRect = draggingEl.getBoundingClientRect();
-    const offsetY = clientY - startY;
-    draggingEl.style.transform = `translateY(${offsetY}px) scale(1.03)`;
-
-    const dragMid = curRect.top + curRect.height / 2;
-    const prev = draggingEl.previousElementSibling;
-    const next = draggingEl.nextElementSibling;
-
-    if (prev && prev.classList.contains('drag-item')) {
-      const prevBox = prev.getBoundingClientRect();
-      if (dragMid < prevBox.top + prevBox.height / 2) {
-        container.insertBefore(draggingEl, prev);
-        const newTop = draggingEl.getBoundingClientRect().top;
-        startY += (newTop - curRect.top);
-      }
-    } else if (next && next.classList.contains('drag-item')) {
-      const nextBox = next.getBoundingClientRect();
-      if (dragMid > nextBox.top + nextBox.height / 2) {
-        container.insertBefore(next, draggingEl);
-        const newTop = draggingEl.getBoundingClientRect().top;
-        startY += (newTop - curRect.top);
-      }
-    }
-  };
-
-  const endDrag = () => {
-    if (!draggingEl) return;
-    const el = draggingEl;
-    draggingEl = null;
-    activePointerType = null;
-
-    el.style.transition = 'transform 0.18s ease, box-shadow 0.18s ease';
-    el.style.transform = '';
-    el.classList.remove('dragging');
-    setTimeout(() => clearDragStyles(el), 180);
-
-    const newOrderIds = [...container.querySelectorAll('.drag-item')].map(item => item.dataset.id);
-    const reordered = [];
-    newOrderIds.forEach(id => {
-      const found = listRef.find(x => String(x.id) === String(id));
-      if (found) reordered.push(found);
-    });
-    listRef.forEach(x => {
-      if (!newOrderIds.includes(String(x.id))) reordered.push(x);
-    });
-    listRef.length = 0;
-    listRef.push(...reordered);
-
-    if (typeof onDone === 'function') onDone();
-  };
-
-  container.querySelectorAll('.drag-handle').forEach(handle => {
-    handle.style.touchAction = 'none';
-
-    handle.addEventListener('touchstart', e => {
-      if (!e.touches || !e.touches[0]) return;
-      e.preventDefault();
-      e.stopPropagation();
-      startDrag(handle, e.touches[0].clientY, 'touch');
-    }, { passive: false });
-
-    handle.addEventListener('mousedown', e => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      startDrag(handle, e.clientY, 'mouse');
-    });
-  });
-
-  document.addEventListener('touchmove', e => {
-    if (!draggingEl || activePointerType !== 'touch' || !e.touches[0]) return;
-    e.preventDefault();
-    moveDrag(e.touches[0].clientY);
-  }, { passive: false });
-
-  document.addEventListener('touchend', () => {
-    if (draggingEl && activePointerType === 'touch') endDrag();
-  }, { passive: true });
-
-  document.addEventListener('touchcancel', () => {
-    if (draggingEl && activePointerType === 'touch') endDrag();
-  }, { passive: true });
-
-  document.addEventListener('mousemove', e => {
-    if (draggingEl && activePointerType === 'mouse') moveDrag(e.clientY);
-  });
-
-  document.addEventListener('mouseup', () => {
-    if (draggingEl && activePointerType === 'mouse') endDrag();
-  });
-}
 </script>
 </body></html>
