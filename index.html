@@ -197,6 +197,11 @@ header, .topbar, .app-header, .hero{
   z-index: 50;
   position: relative;
 }
+input, textarea, select {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -305,6 +310,11 @@ function listenSharedTrip(tripId){
     if(idx>=0) trips[idx]=data;
     else trips.unshift(data);
     localStorage.setItem('luluTrips',JSON.stringify(trips));
+    const activeTag = document.activeElement?.tagName;
+    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+    if (isTyping || (current === doc.id && section === 'shopping' && shopMode === 'edit')) {
+      return;
+    }
     if(current===doc.id) renderWorkspace();
     else renderHome();
   },err=>console.error('監聽共享旅程錯誤',err));
