@@ -310,13 +310,15 @@ function listenSharedTrip(tripId){
     if(idx>=0) trips[idx]=data;
     else trips.unshift(data);
     localStorage.setItem('luluTrips',JSON.stringify(trips));
-    const activeTag = document.activeElement?.tagName;
-    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-    if (isTyping || (current === doc.id && section === 'shopping' && shopMode === 'edit')) {
-      return;
-    }
-    if(current===doc.id) renderWorkspace();
-    else renderHome();
+const activeTag = document.activeElement?.tagName;
+const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+const isEditingShop = current === doc.id && section === 'shopping' && shopMode === 'edit';
+const isModalOpen = $('modalbg')?.style.display === 'flex';
+if (isTyping || isEditingShop || isModalOpen) {
+  return;
+}
+if(current===doc.id) renderWorkspace();
+else renderHome();
   },err=>console.error('監聽共享旅程錯誤',err));
 }
 
@@ -1977,7 +1979,7 @@ function addShop(id,tab){
   let t=activeTrip();tab=tab||t.shopTab||'buy';let rows=t.shopping[tab];
   if(id){openShop(id,tab);return;}
   const x={id:uid(),name:'',content:'',place:'',url:'',urlLabel:'',note:'',done:false,image:'',images:[]};
-  rows.push(x);persist();activeShopId=x.id;shopMode='edit';renderPanel();
+  rows.push(x);activeShopId=x.id;shopMode='edit';renderPanel();
 }
 function editShop(id,tab){activeTrip().shopTab=tab;activeShopId=id;shopMode='edit';renderPanel()}
 
@@ -2389,6 +2391,7 @@ initFirebase();
     }
   }
   document.addEventListener('pointerdown',function(e){
+    if (e.target.closest('input, textarea, select')) return;
     const isBtn=e.target.closest('button,.btn,.softbtn,.primary,.pill,.tab,.chip');
     spawnSparkles(e.clientX,e.clientY,isBtn?8:4);
   },{passive:true});
