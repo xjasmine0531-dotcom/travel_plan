@@ -202,7 +202,7 @@ header, .topbar, .app-header, .hero{
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </head>
 <body>
-<header><div class="logo" onclick="goHome()" title="回到我的旅程"><span><img src="1tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-right:6px"></span> 旅記 <img src="2tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-left:6px"></div><div class="topnav"><button class="active" id="navHome" onclick="goHome()">我的旅程</button><button onclick="exportData()">匯出備份</button><button onclick="document.getElementById('importFile').click()">匯入</button><button onclick="googleLogin()">Google 登入／同步</button><span id="syncStatus" class="sync-status"></span></div></header>
+<header><div class="logo" onclick="goHome()" title="回到我的旅程"><span><img src="1tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-right:6px"></span> 旅記 <img src="2tanuki.png" style="height:28px;width:auto;vertical-align:middle;margin-left:6px"></div><div class="topnav"><button class="active" id="navHome" onclick="goHome()">我的旅程</button><button onclick="exportData()">匯出備份</button><button onclick="document.getElementById('importFile').click()">匯入</button><label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#5c6b7a;cursor:pointer;user-select:none;white-space:nowrap;padding:0 4px;"><input type="checkbox" id="rememberMe" checked style="width:14px;height:14px;accent-color:#6b8cae;cursor:pointer;">記住我</label><button onclick="googleLogin()">Google 登入／同步</button><span id="syncStatus" class="sync-status"></span></div></header>
 <main>
 <section id="home">
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><button id="sortBtn" onclick="toggleTripSort()" style="font-size:13px">排序：旅程日期 ↓</button><button class="primary" onclick="newTrip()">+ 新增旅程</button><button id="btnMemoryTrips" class="softbtn" onclick="openMemoryModal(1,'')" style="border-color:#dce6ef">🕰️ 回憶旅程</button></div> <div class="cards" id="tripCards"></div><div class="pager" id="pager"></div>
@@ -2212,8 +2212,15 @@ async function googleLogin(){
           localStorage.setItem('travel_pwa_linked_user', JSON.stringify(linked));
           location.reload();
         } else {
-          const provider = new firebase.auth.GoogleAuthProvider();
-          const result = await auth.signInWithPopup(provider);
+    const rememberEl = document.getElementById('rememberMe');
+    const isRemember = rememberEl ? rememberEl.checked : false;
+    const persistence = isRemember
+      ? firebase.auth.Auth.Persistence.LOCAL
+      : firebase.auth.Auth.Persistence.SESSION;
+
+    await auth.setPersistence(persistence);
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const result = await auth.signInWithPopup(provider);
           // 登入成功後在背景自動綁定一組 6 碼通行碼
           const userRef = firebase.firestore().collection('users').doc(result.user.uid);
           const userSnap = await userRef.get();
