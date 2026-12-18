@@ -190,7 +190,6 @@ header, .topbar, .app-header, .hero{
 /* 拖曳中：明顯浮起、淺霧藍底色、虛線邊框，並關掉 transition 讓移動超跟手 */
 .drag-item.dragging {
   opacity: 0.96 !important;
-  transform: scale(1.03) translateY(-2px) !important;
   background: #f0f5fa !important;
   border: 2px dashed #7f9bb8 !important;
   box-shadow: 0 12px 26px rgba(62, 82, 102, 0.22) !important;
@@ -2449,47 +2448,73 @@ document.addEventListener('click', function(e){
   const idx = Math.max(0, group.indexOf(img));
   openPhotoLightbox(group.map(el => el.src), idx);
 });
-// 綁定列表拖拉排序（iOS Safari 觸控 + 電腦滑鼠 雙支援加強版）
 // 綁定列表拖拉排序（iOS Safari 觸控 + 電腦滑鼠 順暢加強版）
+// 綁定列表拖拉排序（完全跟手、無磁吸跳動、iOS Safari 觸控 + 電腦滑鼠雙支援）
 function enableDragSort(container, listRef, onDone) {
   if (!container || !Array.isArray(listRef)) return;
   let draggingEl = null;
+  let startY = 0;
+  let baseTop = 0;
 
-  const startDrag = (handle) => {
+  const startDrag = (handle, clientY) => {
     draggingEl = handle.closest('.drag-item');
     if (!draggingEl) return;
+    startY = clientY;
+    baseTop = draggingEl.getBoundingClientRect().top;
     draggingEl.classList.add('dragging');
+    draggingEl.style.transition = 'none';
+    draggingEl.style.zIndex = '50';
+    draggingEl.style.position = 'relative';
     draggingEl.dataset.justDragged = '1';
-    // 手機若支援震動，抓起時給一個超輕微的觸覺回饋
-    if (navigator.vibrate) navigator.vibrate(12);
+    if (navigator.vibrate) navigator.vibrate(10);
   };
 
   const moveDrag = (clientY) => {
     if (!draggingEl) return;
-    const siblings = [...container.querySelectorAll('.drag-item:not(.dragging)')];
-    let inserted = false;
 
-    for (const el of siblings) {
-      const box = el.getBoundingClientRect();
-      // 只要手指／滑鼠進入卡片上半部或下半部就順順插入，減少卡頓感
-      if (clientY < box.top + box.height * 0.5) {
-        if (draggingEl.nextSibling !== el) {
-          container.insertBefore(draggingEl, el);
-        }
-        inserted = true;
-        break;
+    // 1. 讓卡片完全貼合手指／滑鼠的垂直距離移動（不磁吸、超跟手）
+    const curRect = draggingEl.getBoundingClientRect();
+    const offsetY = clientY - startY;
+    draggingEl.style.transform = `translateY(${offsetY}px) scale(1.03)`;
+
+    // 2. 用拖曳中卡片的「中心點」判斷是否該跟相鄰卡片交換 DOM 位置
+    const dragMid = curRect.top + curRect.height / 2;
+    const prev = draggingEl.previousElementSibling;
+    const next = draggingEl.nextElementSibling;
+
+    if (prev && prev.classList.contains('drag-item')) {
+      const prevBox = prev.getBoundingClientRect();
+      if (dragMid < prevBox.top + prevBox.height / 2) {
+        container.insertBefore(draggingEl, prev);
+        // 交換後修正起點，防止卡片瞬間跳動
+        const newTop = draggingEl.getBoundingClientRect().top;
+        startY += (newTop - curRect.top);
       }
-    }
-    if (!inserted && container.lastElementChild !== draggingEl) {
-      container.appendChild(draggingEl);
+    } else if (next && next.classList.contains('drag-item')) {
+      const nextBox = next.getBoundingClientRect();
+      if (dragMid > nextBox.top + nextBox.height / 2) {
+        container.insertBefore(next, draggingEl);
+        const newTop = draggingEl.getBoundingClientRect().top;
+        startY += (newTop - curRect.top);
+      }
     }
   };
 
   const endDrag = () => {
     if (!draggingEl) return;
     const el = draggingEl;
-    draggingEl.classList.remove('dragging');
     draggingEl = null;
+
+    // 放開手指後，讓卡片平滑落回定位
+    el.style.transition = 'transform 0.18s ease, box-shadow 0.18s ease';
+    el.style.transform = '';
+    el.classList.remove('dragging');
+    setTimeout(() => {
+      el.style.transition = '';
+      el.style.zIndex = '';
+      el.style.position = '';
+      delete el.dataset.justDragged;
+    }, 180);
 
     // 依照新的畫面順序重新排列資料陣列
     const newOrderIds = [...container.querySelectorAll('.drag-item')].map(item => item.dataset.id);
@@ -2505,14 +2530,14 @@ function enableDragSort(container, listRef, onDone) {
     listRef.push(...reordered);
 
     if (typeof onDone === 'function') onDone();
-    setTimeout(() => { delete el.dataset.justDragged; }, 120);
   };
 
   container.querySelectorAll('.drag-handle').forEach(handle => {
+    // 手機 iOS / Android 觸控
     handle.addEventListener('touchstart', e => {
       e.preventDefault();
       e.stopPropagation();
-      startDrag(handle);
+      startDrag(handle, e.touches[0].clientY);
     }, { passive: false });
 
     handle.addEventListener('touchmove', e => {
@@ -2530,10 +2555,11 @@ function enableDragSort(container, listRef, onDone) {
 
     handle.addEventListener('touchcancel', () => endDrag());
 
+    // 電腦滑鼠
     handle.addEventListener('mousedown', e => {
       e.preventDefault();
       e.stopPropagation();
-      startDrag(handle);
+      startDrag(handle, e.clientY);
 
       const onMouseMove = ev => moveDrag(ev.clientY);
       const onMouseUp = () => {
