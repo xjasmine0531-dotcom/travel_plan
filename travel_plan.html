@@ -167,6 +167,27 @@ header, .topbar, .app-header, .hero{
   min-width: 0 !important;
   flex: 1 1 auto !important;
 }
+/* 極簡拖拉把手與拖曳效果 */
+.drag-handle {
+  touch-action: none;
+  cursor: grab;
+  color: #9aa7b8;
+  font-size: 16px;
+  padding: 6px 8px 6px 0;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.drag-handle:active { cursor: grabbing; }
+.drag-item.dragging {
+  opacity: 0.65;
+  transform: scale(1.02);
+  box-shadow: 0 8px 20px rgba(45,62,80,.14);
+  z-index: 10;
+  position: relative;
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -1790,20 +1811,30 @@ function getShopImages(o){
 function shopping(p,t){
   ensure(t,'shopping',{buy:[],gift:[]});let s=t.shopping;
   const tab=t.shopTab||'buy';
-  p.innerHTML=heading('採購清單','點選項目查看照片與完整資訊，列表維持純文字整潔。')+
+  p.innerHTML=heading('採購清單','點選項目查看照片與完整資訊，按住左側 ⋮⋮ 可拖拉排序。')+
   `<div class="toolbar"><button class="softbtn ${tab!=='gift'?'primary':''}" onclick="activeTrip().shopTab='buy';activeShopId=null;shopMode='view';renderPanel()">🛒 購買清單</button><button class="softbtn ${tab==='gift'?'primary':''}" onclick="activeTrip().shopTab='gift';activeShopId=null;shopMode='view';renderPanel()">🎁 伴手禮</button><button class="primary" onclick="addShop()">＋ 新增項目</button></div>`+
-  renderShopRows(s[tab],tab);
+  `<div id="shopDragList">${renderShopRows(s[tab],tab)}</div>`;
+
+  // 啟動拖拉排序（拖完自動存檔並提示）
+  const wrap = document.getElementById('shopDragList');
+  if(wrap && s[tab] && s[tab].length > 1){
+    enableDragSort(wrap, s[tab], () => {
+      persist(t);
+      showToast('已更新順序 ✓');
+    });
+  }
 }
 function renderShopRows(rows,tab){
   return rows.map(x=>{
     const imgs=getShopImages(x);
-    return `<div class="shop-detail" onclick="openShop('${x.id}','${tab}')">
-      <div class="day-card-head">
-        <div class="rowtitle">${tab==='gift'?'🎁 '+esc(x.name||'未填寫收禮人')+'｜內容物：'+esc(x.content||'未填寫'):esc(x.name||'未命名項目')}</div>
+    return `<div class="shop-detail drag-item" data-id="${x.id}" onclick="openShop('${x.id}','${tab}')">
+      <div class="day-card-head" style="align-items:center">
+        <span class="drag-handle" title="按住拖拉排序" onclick="event.stopPropagation()">⋮⋮</span>
+        <div class="rowtitle" style="flex:1;min-width:0">${tab==='gift'?'🎁 '+esc(x.name||'未填寫收禮人')+'｜內容物：'+esc(x.content||'未填寫'):esc(x.name||'未命名項目')}</div>
         <span class="tiny">查看 ↗</span>
       </div>
-      <div class="rowmeta">${esc(x.place||'')}${x.note?' · '+esc(x.note):''}${imgs.length?` · 📷 ${imgs.length}張`:''}</div>
-      ${x.url?`<div style="margin-top:6px"><a href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(x.urlLabel||'開啟相關連結 ↗')}</a></div>`:''}
+      <div class="rowmeta" style="padding-left:24px">${esc(x.place||'')}${x.note?' · '+esc(x.note):''}${imgs.length?` · 📷 ${imgs.length}張`:''}</div>
+      ${x.url?`<div style="margin-top:6px;padding-left:24px"><a href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(x.urlLabel||'開啟相關連結 ↗')}</a></div>`:''}
     </div>`;
   }).join('')||'<div class="empty">清單空空的，等你來填滿。</div>';
 }
@@ -2408,5 +2439,67 @@ document.addEventListener('click', function(e){
   const idx = Math.max(0, group.indexOf(img));
   openPhotoLightbox(group.map(el => el.src), idx);
 });
+// 綁定列表拖拉排序（只要在列表容器上呼叫 enableDragSort）
+function enableDragSort(container, listRef, onDone) {
+  if (!container || !Array.isArray(listRef)) return;
+  let draggingEl = null, startY = 0, currentY = 0;
+
+  container.querySelectorAll('.drag-handle').forEach(handle => {
+    handle.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      draggingEl = handle.closest('.drag-item');
+      if (!draggingEl) return;
+      startY = e.clientY;
+      currentY = startY;
+      draggingEl.classList.add('dragging');
+      handle.setPointerCapture(e.pointerId);
+
+      const onMove = ev => {
+        if (!draggingEl) return;
+        currentY = ev.clientY;
+        const siblings = [...container.querySelectorAll('.drag-item:not(.dragging)')];
+        const nextSibling = siblings.find(el => {
+          const box = el.getBoundingClientRect();
+          return currentY < box.top + box.height / 2;
+        });
+        if (nextSibling) {
+          container.insertBefore(draggingEl, nextSibling);
+        } else {
+          container.appendChild(draggingEl);
+        }
+      };
+
+      const onUp = () => {
+        if (!draggingEl) return;
+        draggingEl.classList.remove('dragging');
+        handle.releasePointerCapture(e.pointerId);
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+
+        // 依照新的畫面順序重新排列資料陣列
+        const newOrderIds = [...container.querySelectorAll('.drag-item')].map(el => el.dataset.id);
+        const reordered = [];
+        newOrderIds.forEach(id => {
+          const found = listRef.find(x => x.id === id);
+          if (found) reordered.push(found);
+        });
+        // 保留其他未被顯示在這個分類的項目（例如購買清單與伴手禮分開時）
+        listRef.forEach(x => {
+          if (!newOrderIds.includes(x.id)) reordered.push(x);
+        });
+        listRef.length = 0;
+        listRef.push(...reordered);
+
+        draggingEl = null;
+        if (typeof onDone === 'function') onDone();
+      };
+
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
+    });
+  });
+}
 </script>
 </body></html>
