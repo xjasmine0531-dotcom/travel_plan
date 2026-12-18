@@ -173,19 +173,29 @@ header, .topbar, .app-header, .hero{
   cursor: grab;
   color: #9aa7b8;
   font-size: 16px;
-  padding: 6px 8px 6px 0;
+  padding: 6px 12px 6px 2px;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
 }
 .drag-handle:active { cursor: grabbing; }
+.drag-item {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* 拖曳中：明顯浮起、淺霧藍底色、虛線邊框，並關掉 transition 讓移動超跟手 */
 .drag-item.dragging {
-  opacity: 0.65;
-  transform: scale(1.02);
-  box-shadow: 0 8px 20px rgba(45,62,80,.14);
-  z-index: 10;
+  opacity: 0.96 !important;
+  transform: scale(1.03) translateY(-2px) !important;
+  background: #f0f5fa !important;
+  border: 2px dashed #7f9bb8 !important;
+  box-shadow: 0 12px 26px rgba(62, 82, 102, 0.22) !important;
+  transition: none !important;
+  z-index: 50;
   position: relative;
 }
 </style>
@@ -2440,28 +2450,37 @@ document.addEventListener('click', function(e){
   openPhotoLightbox(group.map(el => el.src), idx);
 });
 // 綁定列表拖拉排序（iOS Safari 觸控 + 電腦滑鼠 雙支援加強版）
+// 綁定列表拖拉排序（iOS Safari 觸控 + 電腦滑鼠 順暢加強版）
 function enableDragSort(container, listRef, onDone) {
   if (!container || !Array.isArray(listRef)) return;
   let draggingEl = null;
 
-  const startDrag = (handle, clientY) => {
+  const startDrag = (handle) => {
     draggingEl = handle.closest('.drag-item');
     if (!draggingEl) return;
     draggingEl.classList.add('dragging');
-    // 暫時鎖住卡片點擊，避免放手時誤觸打開詳情頁
     draggingEl.dataset.justDragged = '1';
+    // 手機若支援震動，抓起時給一個超輕微的觸覺回饋
+    if (navigator.vibrate) navigator.vibrate(12);
   };
 
   const moveDrag = (clientY) => {
     if (!draggingEl) return;
     const siblings = [...container.querySelectorAll('.drag-item:not(.dragging)')];
-    const nextSibling = siblings.find(el => {
+    let inserted = false;
+
+    for (const el of siblings) {
       const box = el.getBoundingClientRect();
-      return clientY < box.top + box.height / 2;
-    });
-    if (nextSibling) {
-      container.insertBefore(draggingEl, nextSibling);
-    } else {
+      // 只要手指／滑鼠進入卡片上半部或下半部就順順插入，減少卡頓感
+      if (clientY < box.top + box.height * 0.5) {
+        if (draggingEl.nextSibling !== el) {
+          container.insertBefore(draggingEl, el);
+        }
+        inserted = true;
+        break;
+      }
+    }
+    if (!inserted && container.lastElementChild !== draggingEl) {
       container.appendChild(draggingEl);
     }
   };
@@ -2490,11 +2509,10 @@ function enableDragSort(container, listRef, onDone) {
   };
 
   container.querySelectorAll('.drag-handle').forEach(handle => {
-    // 手機 iOS / Android 觸控專用
     handle.addEventListener('touchstart', e => {
       e.preventDefault();
       e.stopPropagation();
-      startDrag(handle, e.touches[0].clientY);
+      startDrag(handle);
     }, { passive: false });
 
     handle.addEventListener('touchmove', e => {
@@ -2512,11 +2530,10 @@ function enableDragSort(container, listRef, onDone) {
 
     handle.addEventListener('touchcancel', () => endDrag());
 
-    // 電腦滑鼠專用
     handle.addEventListener('mousedown', e => {
       e.preventDefault();
       e.stopPropagation();
-      startDrag(handle, e.clientY);
+      startDrag(handle);
 
       const onMouseMove = ev => moveDrag(ev.clientY);
       const onMouseUp = () => {
