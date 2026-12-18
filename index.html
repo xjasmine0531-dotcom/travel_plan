@@ -1933,26 +1933,42 @@ function previewShopImages(event){
 }
 function saveShopDetail(id,tab){
   const t=activeTrip();
-  const o=t.shopping[tab].find(x=>x.id===id);
-  if(!o)return;
-  o.name=$('shop_name').value;
-  o.content=$('shop_content')?.value||'';
-  o.place=$('shop_place').value;
-  o.url=$('shop_url').value;
-  o.urlLabel=$('shop_url_label').value.trim();
-  o.note=$('shop_note').value;
+  if(!t){ showToast('找不到目前旅程'); return; }
+  ensure(t,'shopping',{buy:[],gift:[]});
+  const rows=t.shopping[tab];
+  if(!Array.isArray(rows)){ showToast('找不到清單分類'); return; }
+  const o=rows.find(x=>String(x.id)===String(id));
+  if(!o){ showToast('找不到該項目，請重新開啟'); return; }
+
+  o.name=($('shop_name')?.value||'').trim();
+  o.content=($('shop_content')?.value||'').trim();
+  o.place=($('shop_place')?.value||'').trim();
+  o.url=($('shop_url')?.value||'').trim();
+  o.urlLabel=($('shop_url_label')?.value||'').trim();
+  o.note=$('shop_note')?.value||'';
   o.images=[...tempShopImages];
   o.image=o.images[0]||'';
-  // 先強制存進本機 localStorage，確保絕對不會不見！
-  localStorage.setItem('luluTrips',JSON.stringify(trips));
-  // 檢查整趟旅程目前大約幾 KB，超過 950KB 直接跳提醒
+
+  dragLockUntil=Date.now()+10000;
+  try{
+    localStorage.setItem('luluTrips',JSON.stringify(trips));
+  }catch(err){
+    console.error(err);
+    alert('本機儲存空間不足，請先刪除部分舊照片');
+    return;
+  }
+
   const kb=Math.round(new Blob([JSON.stringify(t)]).size/1024);
   if(kb>950){
     alert(`⚠ 目前這趟旅程總容量約 ${kb}KB（已超過1MB上限）！\n照片只會留在這台手機上，無法同步到雲端；建議刪減 1～2 張照片再存。`);
   }
-  shopMode='view';
-  persist(t);
-  renderPanel();
+
+  t.shopTab=tab;
+activeShopId=null;
+shopMode='view';
+persist(t);
+renderPanel();
+showToast(tab==='gift'?'已儲存並返回伴手禮清單 ✓':'已儲存並返回購買清單 ✓');
 }
 function addShop(id,tab){
   let t=activeTrip();tab=tab||t.shopTab||'buy';let rows=t.shopping[tab];
