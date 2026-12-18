@@ -158,7 +158,15 @@ header, .topbar, .app-header, .hero{
   background:#ffffff !important;
   border-radius:14px !important;
 }
-.listrow button, .reference button, .shoprow button, button.tiny { white-space: nowrap; flex-shrink: 0; }
+.listrow > :last-child, .shoprow > :last-child, .listrow button, .reference button, .shoprow button, button.tiny, .tiny {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  word-break: keep-all !important;
+}
+.listrow > :first-child, .shoprow > :first-child {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -382,12 +390,12 @@ function initFirebase(){
               const localPersonal=trips.filter(x=>!x.shared);
               const localShared=trips.filter(x=>x.shared);
               if(!localPersonal.length){
-                trips=[...cloudTrips,...localShared];
-                localStorage.setItem('luluTrips',JSON.stringify(trips));
-              }else if(cloudTrips.length && confirm('雲端已有旅程資料。要以雲端資料取代目前這台裝置的私人旅程嗎？按「取消」則保留本機資料並上傳至雲端。')){
-                trips=[...cloudTrips,...localShared];
-                localStorage.setItem('luluTrips',JSON.stringify(trips));
-              }
+              trips=[...cloudTrips,...localShared];
+              localStorage.setItem('luluTrips',JSON.stringify(trips));
+            }else if(cloudTrips.length){
+              trips=[...cloudTrips,...localShared];
+              localStorage.setItem('luluTrips',JSON.stringify(trips));
+            }
             }
           }
           trips.filter(x=>x.shared).forEach(x=>{if(!sharedIds.includes(x.id))sharedIds.push(x.id);});
