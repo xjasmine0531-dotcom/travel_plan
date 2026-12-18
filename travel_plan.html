@@ -710,7 +710,7 @@ function overviewPage(p,t){
         ${photos.map((item,idx)=>`
           <div class="rcp-mvp-card tilt-${idx} ${item.cutout?'has-cutout':''}">
             <div class="rcp-mvp ${item.cutout?'is-cutout':''}" onclick="document.getElementById('mvp_file_input').click()" title="點選新增照片或去背圖">
-              <img src="${item.src}" alt="MVP 照片 ${idx+1}">
+              <img src="${resolveImgSrc(item.src)}" data-fsimg="${String(item.src).startsWith('fsimg:')?String(item.src).slice(6):''}" alt="MVP 照片 ${idx+1}">
             </div>
             <button type="button" class="rcp-mvp-del" onclick="event.stopPropagation();removeMvpPhotoAt(${idx})" title="移除此張">×</button>
           </div>
@@ -1143,7 +1143,7 @@ async function saveReceiptImage(){
   window._lastReceiptName=fileName;
   showModal('📸 儲存收據圖片',`
     <div style="text-align:center">
-      <img src="${url}" alt="收據預覽" style="max-width:100%;border-radius:12px;box-shadow:0 8px 24px rgba(113,132,154,.22);-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important">
+      <img src="${resolveImgSrc(url)}" data-fsimg="${String(url).startsWith('fsimg:')?String(url).slice(6):''}" alt="收據預覽" style="max-width:100%;border-radius:12px;box-shadow:0 8px 24px rgba(113,132,154,.22);-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important">
       <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
         <button type="button" class="primary" onclick="shareOrSaveReceipt(window._lastReceiptUrl,window._lastReceiptName)">📤 儲存影像 / 分享</button>
       </div>
@@ -1507,7 +1507,7 @@ function planDetail(p,t){
       <div class="detail-row"><div class="detail-label">地點</div>${esc(it.place||'尚未填寫')}</div>
       <div class="detail-row"><div class="detail-label">備註／其他資訊</div>${esc(it.note||'尚未填寫').replace(/\n/g,'<br>')}</div>
       ${it.url?`<div class="detail-row"><div class="detail-label">相關連結</div><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.urlLabel || '開啟相關連結 ↗')}</a></div>`:''}
-      ${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length?`<div class="detail-row"><div class="detail-label">照片（${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length} 張）</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px">${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).map((src,idx)=>`<img src="${src}" alt="行程照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:pointer" onclick="openPhotoLightbox(this.parentElement,${idx})">`).join('')}</div></div>`:''}
+      ${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length?`<div class="detail-row"><div class="detail-label">照片（${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).length} 張）</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px">${((it.images&&it.images.length)?it.images:(it.image?[it.image]:[])).map((src,idx)=>`<img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" alt="行程照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;cursor:pointer" onclick="openPhotoLightbox(this.parentElement,${idx})">`).join('')}</div></div>`:''}
       <div class="detail-row"><div class="detail-label">百貨／店家資料</div>${(it.departmentRows||[]).length?(it.departmentRows||[]).map(r=>`<div class="reference"><b>${esc(r.name||'未命名店家')}</b><div class="meta">${esc(r.floor||'')}${r.note?' · '+esc(r.note):''}</div>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">開啟 ↗</a>`:''}</div>`).join(''):'尚未新增百貨／店家資料'}</div>
     </div>`;
 }
@@ -1651,7 +1651,7 @@ function renderPlanEditGrid(){
   const grid=$('plan_images_grid');if(!grid)return;
   grid.innerHTML=tempPlanImages.map((src,idx)=>`
     <div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #dce6ef">
-      <img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block">
+      <img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" style="width:100%;height:100%;object-fit:cover;display:block">
       <button type="button" onclick="removePlanEditPhoto(${idx})" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(45,62,80,.78);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0">×</button>
     </div>`).join('');
 }
@@ -1696,7 +1696,7 @@ function refs(p,t){
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">
         ${imgs.map((src,idx)=>`
           <div style="position:relative;aspect-ratio:1/1;border-radius:11px;overflow:hidden;border:1px solid #dce6ef;background:#f7f9fc">
-            <img src="${src}" alt="參考照片 ${idx+1}" style="width:100%;height:100%;object-fit:cover;display:block;cursor:pointer" onclick="openPhotoLightbox(this.closest('div').parentElement,${idx})">
+            <img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" alt="參考照片 ${idx+1}" style="width:100%;height:100%;object-fit:cover;display:block;cursor:pointer" onclick="openPhotoLightbox(this.closest('div').parentElement,${idx})">
           </div>
         `).join('')}
       </div>
@@ -1720,7 +1720,7 @@ function renderRefEditGrid(){
   if(!grid) return;
   grid.innerHTML = tempRefImages.map((src,idx)=>`
     <div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #dce6ef">
-      <img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block">
+      <img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" style="width:100%;height:100%;object-fit:cover;display:block">
       <button type="button" onclick="removeRefEditPhoto(${idx})" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(45,62,80,.78);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0">×</button>
     </div>
   `).join('');
@@ -1829,7 +1829,7 @@ function shopView(p,t){
         ${imgs.length?`
           <div class="carousel-wrap">
             <div class="carousel-track" onscroll="updateCarouselDots(this)">
-              ${imgs.map((src,idx)=>`<div class="carousel-slide"><img src="${src}" alt="照片 ${idx+1}"></div>`).join('')}
+              ${imgs.map((src,idx)=>`<div class="carousel-slide"><img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" alt="照片 ${idx+1}"></div>`).join('')}
             </div>
             ${imgs.length>1?`<div class="carousel-dots">${imgs.map((_,idx)=>`<span class="carousel-dot ${idx===0?'active':''}"></span>`).join('')}</div>`:''}
           </div>
@@ -1877,7 +1877,7 @@ function renderShopEditGrid(){
   const grid=$('shop_images_grid'),cnt=$('shop_img_count');
   if(cnt) cnt.textContent=tempShopImages.length;
   if(!grid) return;
-  grid.innerHTML=tempShopImages.map((src,i)=>`<div class="photo-thumb"><img src="${src}" alt="預覽 ${i+1}"><button type="button" onclick="removeTempShopImage(${i})" title="刪除此張">×</button></div>`).join('');
+  grid.innerHTML=tempShopImages.map((src,i)=>`<div class="photo-thumb"><img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" alt="預覽 ${i+1}"><button type="button" onclick="removeTempShopImage(${i})" title="刪除此張">×</button></div>`).join('');
 }
 function removeTempShopImage(idx){
   tempShopImages.splice(idx,1);
@@ -1944,21 +1944,74 @@ function showToast(msg, ms = 3000) {
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => { el.style.opacity = '0'; }, ms);
 }
-function compressImageFile(file,done){
-  if(!file.type.startsWith('image/')){showToast('請選擇圖片檔案');return;}
-  if(file.size>12*1024*1024){showToast('圖片請選擇 12MB 以下的檔案。');return;}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    const image=new Image();
-    image.onload=()=>{
-      const max=480,scale=Math.min(1,max/Math.max(image.width,image.height));
-      const canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
-      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-      done(canvas.toDataURL('image/jpeg',0.5));
+// 圖片快取：讓畫面渲染時不用一直重複去資料庫抓
+window._imgCache = window._imgCache || {};
+
+// 將 fsimg:xxx 代碼還原成真正的圖片網址供 <img> 顯示
+function resolveImgSrc(val) {
+  if (!val) return '';
+  if (typeof val === 'string' && val.startsWith('fsimg:')) {
+    const id = val.slice(6);
+    if (window._imgCache[id]) return window._imgCache[id];
+    // 如果還沒載入，非同步去 Firestore 抓回來並自動補圖
+    if (db && !window._imgCache['_loading_' + id]) {
+      window._imgCache['_loading_' + id] = true;
+      db.collection('tripImages').doc(id).get().then(doc => {
+        if (doc.exists && doc.data().data) {
+          window._imgCache[id] = doc.data().data;
+          document.querySelectorAll(`img[data-fsimg="${id}"]`).forEach(img => {
+            img.src = window._imgCache[id];
+          });
+        }
+      }).catch(err => console.error('讀取圖片失敗', err));
+    }
+    return ''; // 抓到之前先顯示空白
+  }
+  return val;
+}
+
+// 高畫質壓縮並自動上傳到 Firestore 獨立集合 tripImages（每張獨立 1MB 空間！）
+function compressImageFile(file, done) {
+  if (!file.type.startsWith('image/')) { showToast('請選擇圖片檔案'); return; }
+  if (file.size > 12 * 1024 * 1024) { showToast('圖片太大囉，請選擇 12MB 以下'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = async () => {
+      // 畫質直接拉高到 1200px、0.82（手機看文字超清楚！）
+      const max = 1200, scale = Math.min(1, max / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+      // 若已登入雲端，獨立存進 tripImages，旅程主檔只留一行小代碼！
+      if (db && currentUser) {
+        try {
+          const imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          await db.collection('tripImages').doc(imgId).set({
+            data: dataUrl,
+            uid: currentUser.uid,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          window._imgCache[imgId] = dataUrl;
+          showToast('高清照片已儲存 ✓');
+          done('fsimg:' + imgId);
+          return;
+        } catch (err) {
+          console.error('上傳獨立圖片失敗', err);
+          showToast('雲端圖片上傳失敗，請稍後再試');
+          return;
+        }
+      }
+      // 未登入時才直接存本機 Base64
+      done(dataUrl);
     };
-    image.onerror=()=>showToast('圖片讀取失敗，請換一張圖片。');
-    image.src=reader.result;
+    image.onerror = () => showToast('圖片添加失敗，請換一張再試');
+    image.src = reader.result;
   };
+  reader.onerror = () => showToast('圖片讀取失敗，請換一張再試');
   reader.readAsDataURL(file);
 }
 
@@ -1967,10 +2020,10 @@ function luggage(p,t){ensure(t,'luggage',[]);p.innerHTML=heading('行李清單',
 function addLuggage(id){let t=activeTrip(),o=t.luggage.find(x=>x.id===id)||{};showModal('行李項目',`<div class="field"><label>物品名稱</label><input id="f_name" value="${esc(o.name||'')}"></div><div class="field"><label>分類（可自行輸入或選擇）</label><input id="f_category" list="categories" value="${esc(o.category||'')}"><datalist id="categories"><option>衣物</option><option>盥洗用品</option><option>3C 電子</option><option>證件票券</option><option>藥品</option><option>化妝保養</option><option>其他</option></datalist></div><div class="field"><label>備註</label><textarea id="f_note">${esc(o.note||'')}</textarea></div>`,()=>{let x={id:o.id||uid(),name:$('f_name').value,category:$('f_category').value,note:$('f_note').value,done:o.done||false};if(id)Object.assign(o,x);else t.luggage.push(x);persist();renderPanel()})}function editLuggage(id){addLuggage(id)}
 function emergency(p,t){ensure(t,'emergency',[]);p.innerHTML=heading('緊急號碼','把重要聯絡方式放在容易找到的地方。','<button class="primary" onclick="addEmergency()">＋ 新增聯絡資訊</button>')+`<table><thead><tr><th>名稱／單位</th><th>電話</th><th>備註</th><th></th></tr></thead><tbody>${t.emergency.map(x=>`<tr><td><input value="${esc(x.name)}" onchange="cellUpdate('emergency','${x.id}','name',this.value)"></td><td><input value="${esc(x.phone)}" onchange="cellUpdate('emergency','${x.id}','phone',this.value)"></td><td><input value="${esc(x.note)}" onchange="cellUpdate('emergency','${x.id}','note',this.value)"></td><td><button type="button" class="tiny danger" onclick="deleteEntry('emergency','${x.id}')">×</button></td></tr>`).join('')}</tbody></table>`}
 function addEmergency(){let t=activeTrip();t.emergency.push({id:uid(),name:'',phone:'',note:''});persist();renderPanel()}
-function notes(p,t){ensure(t,'notes',{todo:[],flight:[],watch:[]});let n=t.notes;p.innerHTML=heading('注意事項','旅行前的提醒集中管理，完成的事項會自動淡化。')+`<h3>☑️ 代辦事項 <button class="tiny" onclick="addTodo()">＋ 新增</button></h3>${n.todo.map(x=>`<div class="listrow ${x.done?'done':''}"><input class="check" type="checkbox" ${x.done?'checked':''} onchange="toggleEntry('todo','${x.id}',this.checked)"><div><div class="rowtitle">${esc(x.title)}</div>${x.note?`<div class="rowmeta">${esc(x.note)}</div>`:''}</div><button class="tiny" onclick="editTodo('${x.id}')">編輯</button></div>`).join('')||'<div class="empty">目前沒有待辦事項</div>'}<hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>🎫 交通資訊 <button class="tiny" onclick="addFlight()">＋ 新增資訊</button></h3>${n.flight.map(x=>`<div class="reference"><b>${esc(x.title)}</b><div class="meta">${esc(x.detail)}</div>${(x.images&&x.images.length)?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0">${x.images.map(src=>`<img src="${src}" alt="交通照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #dce6ef;cursor:pointer">`).join('')}</div>`:''}${x.url?`<a href="${esc(x.url)}" target="_blank">查看資訊 ↗</a> `:''}<button class="tiny" onclick="editFlight('${x.id}')">編輯</button> <button type="button" class="tiny danger" onclick="deleteEntry('flight','${x.id}')">刪除</button></div>`).join('')||'<div class="empty">尚未新增</div>'}`}
+function notes(p,t){ensure(t,'notes',{todo:[],flight:[],watch:[]});let n=t.notes;p.innerHTML=heading('注意事項','旅行前的提醒集中管理，完成的事項會自動淡化。')+`<h3>☑️ 代辦事項 <button class="tiny" onclick="addTodo()">＋ 新增</button></h3>${n.todo.map(x=>`<div class="listrow ${x.done?'done':''}"><input class="check" type="checkbox" ${x.done?'checked':''} onchange="toggleEntry('todo','${x.id}',this.checked)"><div><div class="rowtitle">${esc(x.title)}</div>${x.note?`<div class="rowmeta">${esc(x.note)}</div>`:''}</div><button class="tiny" onclick="editTodo('${x.id}')">編輯</button></div>`).join('')||'<div class="empty">目前沒有待辦事項</div>'}<hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>🎫 交通資訊 <button class="tiny" onclick="addFlight()">＋ 新增資訊</button></h3>${n.flight.map(x=>`<div class="reference"><b>${esc(x.title)}</b><div class="meta">${esc(x.detail)}</div>${(x.images&&x.images.length)?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0">${x.images.map(src=>`<img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" alt="交通照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #dce6ef;cursor:pointer">`).join('')}</div>`:''}${x.url?`<a href="${esc(x.url)}" target="_blank">查看資訊 ↗</a> `:''}<button class="tiny" onclick="editFlight('${x.id}')">編輯</button> <button type="button" class="tiny danger" onclick="deleteEntry('flight','${x.id}')">刪除</button></div>`).join('')||'<div class="empty">尚未新增</div>'}`}
 function addTodo(id){let n=activeTrip().notes,o=n.todo.find(x=>x.id===id)||{};showModal('代辦事項',`<div class="field"><label>事項</label><input id="f_title" value="${esc(o.title||'')}"></div><div class="field"><label>備註</label><textarea id="f_note">${esc(o.note||'')}</textarea></div>`,()=>{let x={id:o.id||uid(),title:$('f_title').value,note:$('f_note').value,done:o.done||false};if(id)Object.assign(o,x);else n.todo.push(x);persist();renderPanel()})}function editTodo(id){addTodo(id)}
 let tempFlightImages=[];
-function renderFlightEditGrid(){const g=$('flight_images_grid');if(!g)return;g.innerHTML=tempFlightImages.map((src,i)=>`<div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #dce6ef"><img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block"><button type="button" onclick="removeFlightEditPhoto(${i})" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(45,62,80,.78);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0">×</button></div>`).join('')}
+function renderFlightEditGrid(){const g=$('flight_images_grid');if(!g)return;g.innerHTML=tempFlightImages.map((src,i)=>`<div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #dce6ef"><img src="${resolveImgSrc(src)}" data-fsimg="${String(src).startsWith('fsimg:')?String(src).slice(6):''}" style="width:100%;height:100%;object-fit:cover;display:block"><button type="button" onclick="removeFlightEditPhoto(${i})" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(45,62,80,.78);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0">×</button></div>`).join('')}
 function removeFlightEditPhoto(i){tempFlightImages.splice(i,1);renderFlightEditGrid()}
 function previewFlightImages(e){const files=Array.from(e.target.files||[]);if(!files.length)return;const rem=2-tempFlightImages.length;if(rem<=0){alert('最多只能放 2 張照片喔！請先刪除舊照片再新增。');e.target.value='';return}const picked=files.slice(0,rem);if(files.length>rem)alert(`最多只能放 2 張照片，已自動選取前 ${rem} 張。`);picked.forEach(f=>{compressImageFile(f,data=>{if(tempFlightImages.length<2){tempFlightImages.push(data);renderFlightEditGrid()}})});e.target.value=''}
 function addFlight(id){let a=activeTrip().notes.flight,o=a.find(x=>x.id===id)||{};tempFlightImages=Array.isArray(o.images)?[...o.images]:[];showModal('交通資訊',`<div class="field"><label>標題</label><input id="f_title" value="${esc(o.title||'')}"></div><div class="field"><label>日期、時間、編號等資訊</label><textarea id="f_detail">${esc(o.detail||'')}</textarea></div><div class="field"><label>訂票／連結</label><input id="f_url" value="${esc(o.url||'')}"></div><div class="field"><label>交通／車票照片（最多 2 張）</label><input type="file" accept="image/*" multiple onchange="previewFlightImages(event)"><div id="flight_images_grid" style="display:grid;grid-template-columns:repeat(2,88px);gap:8px;margin-top:8px"></div></div>`,()=>{let x={id:o.id||uid(),title:$('f_title').value,detail:$('f_detail').value,url:$('f_url').value,images:[...tempFlightImages].slice(0,2)};if(id)Object.assign(o,x);else a.push(x);persist();renderPanel()});renderFlightEditGrid()}function editFlight(id){addFlight(id)}
