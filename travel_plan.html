@@ -2439,65 +2439,93 @@ document.addEventListener('click', function(e){
   const idx = Math.max(0, group.indexOf(img));
   openPhotoLightbox(group.map(el => el.src), idx);
 });
-// 綁定列表拖拉排序（只要在列表容器上呼叫 enableDragSort）
+// 綁定列表拖拉排序（iOS Safari 觸控 + 電腦滑鼠 雙支援加強版）
 function enableDragSort(container, listRef, onDone) {
   if (!container || !Array.isArray(listRef)) return;
-  let draggingEl = null, startY = 0, currentY = 0;
+  let draggingEl = null;
+
+  const startDrag = (handle, clientY) => {
+    draggingEl = handle.closest('.drag-item');
+    if (!draggingEl) return;
+    draggingEl.classList.add('dragging');
+    // 暫時鎖住卡片點擊，避免放手時誤觸打開詳情頁
+    draggingEl.dataset.justDragged = '1';
+  };
+
+  const moveDrag = (clientY) => {
+    if (!draggingEl) return;
+    const siblings = [...container.querySelectorAll('.drag-item:not(.dragging)')];
+    const nextSibling = siblings.find(el => {
+      const box = el.getBoundingClientRect();
+      return clientY < box.top + box.height / 2;
+    });
+    if (nextSibling) {
+      container.insertBefore(draggingEl, nextSibling);
+    } else {
+      container.appendChild(draggingEl);
+    }
+  };
+
+  const endDrag = () => {
+    if (!draggingEl) return;
+    const el = draggingEl;
+    draggingEl.classList.remove('dragging');
+    draggingEl = null;
+
+    // 依照新的畫面順序重新排列資料陣列
+    const newOrderIds = [...container.querySelectorAll('.drag-item')].map(item => item.dataset.id);
+    const reordered = [];
+    newOrderIds.forEach(id => {
+      const found = listRef.find(x => String(x.id) === String(id));
+      if (found) reordered.push(found);
+    });
+    listRef.forEach(x => {
+      if (!newOrderIds.includes(String(x.id))) reordered.push(x);
+    });
+    listRef.length = 0;
+    listRef.push(...reordered);
+
+    if (typeof onDone === 'function') onDone();
+    setTimeout(() => { delete el.dataset.justDragged; }, 120);
+  };
 
   container.querySelectorAll('.drag-handle').forEach(handle => {
-    handle.addEventListener('pointerdown', e => {
+    // 手機 iOS / Android 觸控專用
+    handle.addEventListener('touchstart', e => {
       e.preventDefault();
-      draggingEl = handle.closest('.drag-item');
+      e.stopPropagation();
+      startDrag(handle, e.touches[0].clientY);
+    }, { passive: false });
+
+    handle.addEventListener('touchmove', e => {
       if (!draggingEl) return;
-      startY = e.clientY;
-      currentY = startY;
-      draggingEl.classList.add('dragging');
-      handle.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      e.stopPropagation();
+      moveDrag(e.touches[0].clientY);
+    }, { passive: false });
 
-      const onMove = ev => {
-        if (!draggingEl) return;
-        currentY = ev.clientY;
-        const siblings = [...container.querySelectorAll('.drag-item:not(.dragging)')];
-        const nextSibling = siblings.find(el => {
-          const box = el.getBoundingClientRect();
-          return currentY < box.top + box.height / 2;
-        });
-        if (nextSibling) {
-          container.insertBefore(draggingEl, nextSibling);
-        } else {
-          container.appendChild(draggingEl);
-        }
+    handle.addEventListener('touchend', e => {
+      if (!draggingEl) return;
+      e.stopPropagation();
+      endDrag();
+    });
+
+    handle.addEventListener('touchcancel', () => endDrag());
+
+    // 電腦滑鼠專用
+    handle.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      startDrag(handle, e.clientY);
+
+      const onMouseMove = ev => moveDrag(ev.clientY);
+      const onMouseUp = () => {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        endDrag();
       };
-
-      const onUp = () => {
-        if (!draggingEl) return;
-        draggingEl.classList.remove('dragging');
-        handle.releasePointerCapture(e.pointerId);
-        handle.removeEventListener('pointermove', onMove);
-        handle.removeEventListener('pointerup', onUp);
-        handle.removeEventListener('pointercancel', onUp);
-
-        // 依照新的畫面順序重新排列資料陣列
-        const newOrderIds = [...container.querySelectorAll('.drag-item')].map(el => el.dataset.id);
-        const reordered = [];
-        newOrderIds.forEach(id => {
-          const found = listRef.find(x => x.id === id);
-          if (found) reordered.push(found);
-        });
-        // 保留其他未被顯示在這個分類的項目（例如購買清單與伴手禮分開時）
-        listRef.forEach(x => {
-          if (!newOrderIds.includes(x.id)) reordered.push(x);
-        });
-        listRef.length = 0;
-        listRef.push(...reordered);
-
-        draggingEl = null;
-        if (typeof onDone === 'function') onDone();
-      };
-
-      handle.addEventListener('pointermove', onMove);
-      handle.addEventListener('pointerup', onUp);
-      handle.addEventListener('pointercancel', onUp);
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
     });
   });
 }
