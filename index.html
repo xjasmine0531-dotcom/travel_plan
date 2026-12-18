@@ -299,6 +299,7 @@ function syncSharedTrip(t){
     }
   },450);
 }
+let dragLockUntil = 0;
 function listenSharedTrip(tripId){
   if(!db || sharedUnsubscribers[tripId]) return;
   sharedUnsubscribers[tripId]=db.collection('sharedTrips').doc(tripId).onSnapshot(doc=>{
@@ -1840,9 +1841,10 @@ function shopping(p,t){
   const wrap = document.getElementById('shopDragList');
   if(wrap && s[tab] && s[tab].length > 1){
     enableDragSort(wrap, s[tab], () => {
-      persist(t);
-      showToast('已更新順序 ✓');
-    });
+  dragLockUntil = Date.now() + 2000;
+  persist(t);
+  showToast('已更新順序 ✓');
+});
   }
 }
 function renderShopRows(rows,tab){
